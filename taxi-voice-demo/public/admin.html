@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calls and reports</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <div>
+        <h1>Calls and reports</h1>
+        <p class="sub"><span id="operator">Leeds</span> · AI booking line</p>
+      </div>
+    </div>
+    <nav class="toplinks">
+      <a href="/">Test console</a>
+      <a href="calculator.html">Savings calculator</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="statusbar" aria-label="System status">
+      <button id="aiSwitch" class="switch" type="button">AI answering: …</button>
+      <span id="chips" class="statusbar"></span>
+    </section>
+    <ul id="warnings" class="warnings"></ul>
+
+    <section>
+      <div class="filters">
+        <button type="button" data-days="1">Today</button>
+        <button type="button" data-days="7" aria-pressed="true">7 days</button>
+        <button type="button" data-days="30">30 days</button>
+        <span class="gap"></span>
+        <button type="button" data-channel="phone" aria-pressed="true">Phone calls</button>
+        <button type="button" data-channel="">Include test calls</button>
+      </div>
+      <div class="tiles" id="tiles" style="margin-top:12px"></div>
+    </section>
+
+    <section>
+      <h3 style="margin-top:0">Calls per day <span class="meta" style="font-weight:400">(green: handled by the AI without a person)</span></h3>
+      <div class="days" id="days"></div>
+    </section>
+
+    <section class="split">
+      <div>
+        <div class="filters" style="margin-bottom:8px">
+          <h3 style="margin:0">Recent calls</h3>
+          <span class="gap"></span>
+          <a id="csv" href="/api/admin/bookings.csv?days=30">Download bookings (CSV, 30 days)</a>
+        </div>
+        <div class="scroll">
+          <table class="calls">
+            <thead><tr><th>Time</th><th>Caller</th><th>Line</th><th>Length</th><th>Result</th><th>Cost</th></tr></thead>
+            <tbody id="calls"></tbody>
+          </table>
+        </div>
+        <p id="noCalls" class="none" hidden>No calls yet.</p>
+      </div>
+      <aside class="detail" aria-label="Call transcript">
+        <h3 style="margin:0" id="detailTitle">Transcript</h3>
+        <p class="meta" id="detailMeta">Choose a call to read what was said and what the AI did.</p>
+        <div class="transcript" id="detail" hidden></div>
+      </aside>
+    </section>
+  </main>
+  <script src="admin.js"></script>
+</body>
+</html>

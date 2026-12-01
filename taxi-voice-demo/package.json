@@ -3,20 +3,25 @@
   "version": "0.1.0",
   "description": "AI phone booking assistant demo for a Leeds private hire operator",
   "scripts": {
-    "start": "tsx --env-file-if-exists=.env src/server.ts",
+    "start": "node --disable-warning=ExperimentalWarning --import tsx --env-file-if-exists=.env src/server.ts",
     "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
     "check": "tsc --noEmit",
-    "test": "tsx test/tools.test.ts"
+    "test": "node --disable-warning=ExperimentalWarning --import tsx test/tools.test.ts && node --disable-warning=ExperimentalWarning --import tsx test/phone-line.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.15.0",
-    "zod": "^4.6.7"
+    "ws": "^8.23.1",
+    "zod": "^4.6.7",
+    "tsx": "^4.23.15"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "tsx": "^4.23.15",
+    "@types/ws": "^8.18.2",
     "typescript": "^7.0.2"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  }
 }

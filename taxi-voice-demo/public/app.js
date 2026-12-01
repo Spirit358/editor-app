@@ -18,19 +18,21 @@
     config = c;
     $("operator").textContent = c.operator;
     $("keyWarning").hidden = c.apiKeyPresent;
-    $("modelNote").textContent = `Running on ${c.model}. Costs are estimates; the pitch assumes Claude Haiku 5.5 in production, which is cheaper. Voice cost uses ${(c.voiceStackUsdPerMin * c.usdToGbp * 100).toFixed(1)}p a minute for phone line, speech-to-text and text-to-speech.`;
+    $("modelNote").textContent = `Running on ${c.model}, dispatch: ${c.dispatch}. Costs are estimates. Voice cost uses ${(c.voiceStackUsdPerMin * c.usdToGbp * 100).toFixed(1)}p a minute for phone line, speech-to-text and text-to-speech.`;
     els.caller.innerHTML = c.callers.map((x) => `<option value="${esc(x.phone)}">${esc(x.label)}</option>`).join("");
+    $("reset").hidden = !c.canReset;
+    if (!c.canReset) els.chips.closest(".try").hidden = true;
   });
 
   // ---------- Things to try ----------
   const CHIPS = [
-    { text: "I need a taxi from Jimmy's to the train station please", caller: "07700 900999" },
-    { text: "Where's my taxi? It should be here by now", caller: "07700 900456" },
-    { text: "Can I book a car from home to work for half seven tomorrow morning?", caller: "07700 900123" },
-    { text: "Taxi from 3 Station Road to the airport, there's four of us with big suitcases", caller: "07700 900999" },
-    { text: "I left my phone in one of your cars last night", caller: "07700 900123" },
-    { text: "I want to complain, my driver last night was really rude", caller: "07700 900123" },
-    { text: "Can you cancel my booking please?", caller: "07700 900456" },
+    { text: "I need a taxi from Jimmy's to the train station please", caller: "07700900999" },
+    { text: "Where's my taxi? It should be here by now", caller: "07700900456" },
+    { text: "Can I book a car from home to work for half seven tomorrow morning?", caller: "07700900123" },
+    { text: "Taxi from 3 Station Road to the airport, there's four of us with big suitcases", caller: "07700900999" },
+    { text: "I left my phone in one of your cars last night", caller: "07700900123" },
+    { text: "I want to complain, my driver last night was really rude", caller: "07700900123" },
+    { text: "Can you cancel my booking please?", caller: "07700900456" },
   ];
   els.chips.innerHTML = CHIPS.map((c, i) => `<button type="button" data-i="${i}">${esc(c.text)}</button>`).join("");
   els.chips.addEventListener("click", (e) => {
@@ -192,7 +194,7 @@
       state.startedAt = Date.now();
       clearInterval(state.timerId);
       state.timerId = setInterval(tick, 500);
-      addMsg("system", `Call connected from ${els.caller.value}`);
+      addMsg("system", `Call connected: ${els.caller.selectedOptions[0]?.textContent || "caller"}`);
       addMsg("agent", data.greeting, "Assistant");
       setControls();
       setStatus("Assistant speaking…");
@@ -221,6 +223,7 @@
   els.callBtn.addEventListener("click", () => {
     if (state.callId && !state.ended) {
       stopSpeaking();
+      fetch(`/api/calls/${state.callId}/hangup`, { method: "POST" }).catch(() => {});
       state.ended = "ended";
       finishCall("You hung up");
     } else startCall();
@@ -333,6 +336,7 @@
   const vehicleName = { saloon: "Saloon", estate: "Estate", mpv: "MPV", wav: "Wheelchair accessible" };
   const statusName = { booked: "Booked", driver_assigned: "Driver assigned", cancelled: "Cancelled" };
   const time = (ms) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const tel = (p) => (!p ? "withheld" : /^07\d{9}$/.test(p) ? `${p.slice(0, 5)} ${p.slice(5)}` : p);
 
   function renderBoard() {
     els.bookings.innerHTML = data.bookings.length ? data.bookings.map((b) => `
@@ -348,10 +352,10 @@
       </article>`).join("") : '<p class="none">No bookings</p>';
     els.handoffs.innerHTML = data.handoffs.length ? data.handoffs.map((h) => `
       <article class="card"><div class="row1"><span class="ref">${esc(h.id)}</span><span class="meta">${time(h.at)}</span></div>
-      <div>${esc(h.reason.replace(/_/g, " "))}</div><div class="meta">${esc(h.summary)} · ${esc(h.phone)}</div></article>`).join("") : '<p class="none">None yet</p>';
+      <div>${esc(h.reason.replace(/_/g, " "))}</div><div class="meta">${esc(h.summary)} · ${esc(tel(h.phone))}</div></article>`).join("") : '<p class="none">None yet</p>';
     els.lost.innerHTML = data.lostProperty.length ? data.lostProperty.map((t) => `
       <article class="card"><div class="row1"><span class="ref">${esc(t.id)}</span><span class="meta">${time(t.at)}</span></div>
-      <div>${esc(t.description)}</div><div class="meta">${esc(t.journey)} · ${esc(t.phone)}</div></article>`).join("") : '<p class="none">None yet</p>';
+      <div>${esc(t.description)}</div><div class="meta">${esc(t.journey)} · ${esc(tel(t.phone))}</div></article>`).join("") : '<p class="none">None yet</p>';
   }
 
   const es = new EventSource("/api/board");
@@ -368,7 +372,7 @@
   };
 
   $("reset").addEventListener("click", async () => {
-    if (state.callId && !state.ended) { state.ended = "ended"; stopSpeaking(); finishCall("Demo reset"); }
+    if (state.callId && !state.ended) { state.ended = "ended"; stopSpeaking(); finishCall("Reset"); }
     await fetch("/api/reset", { method: "POST" });
     els.toolLog.innerHTML = "";
   });

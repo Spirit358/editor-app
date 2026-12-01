@@ -1,12 +1,22 @@
-# AI booking line demo
+# AI booking line
 
-A working demo of an AI phone assistant for a Leeds private hire operator. You talk to it in the browser as if you were ringing the booking line. It finds the address, quotes a fare, reads the booking back, books it, and the job appears on a live dispatch board next to the call. A savings calculator for the pitch is included at `/calculator.html`.
+An AI phone assistant for a Leeds private hire operator. It answers the booking line, takes bookings, quotes fares, tells callers where their car is, cancels bookings, logs lost property, and puts callers through to a person when it should.
 
-The booking system behind it is a **mock**: fictional customers and drivers, a made-up tariff, and approximate Leeds locations. The AI part is real: it uses Claude through the Anthropic API.
+| Part | What it does |
+|---|---|
+| **Phone line** | Real calls through Twilio. Speech in and out, interruptions, "press 0 for a person", confirmation texts. |
+| **Assistant** | Claude, working through a fixed set of actions. It reads every booking back and waits for a yes. It only quotes fares the dispatch system returned. |
+| **Addresses** | Leeds landmarks, pubs and local names ("Jimmy's", "the LGI"), plus any UK postcode with a house number. |
+| **Dispatch connection** | A pluggable adapter. A built-in mock for demos, and an HTTP template for a real system ([docs/DISPATCH-API.md](docs/DISPATCH-API.md)). |
+| **Handover to people** | Complaints, emergencies, accounts, repeated misunderstandings and system faults go to the human line with a one-line summary. If the AI fails, the caller is transferred, not dropped. |
+| **Dashboard** | Calls, transcripts, results, cost per call, an on/off switch, and a bookings export. Password protected. |
+| **Records** | Bookings, call results and transcripts in a database, deleted automatically after the retention periods you set. |
 
-## Run it
+Going live with a real phone number: **[docs/GO-LIVE.md](docs/GO-LIVE.md)**.
 
-You need [Node.js](https://nodejs.org) 22 or newer and an Anthropic API key from [console.anthropic.com](https://console.anthropic.com).
+## Try it on your computer
+
+You need [Node.js](https://nodejs.org) 22.13 or newer and an Anthropic API key from [console.anthropic.com](https://console.anthropic.com).
 
 ```bash
 cd taxi-voice-demo
@@ -15,56 +25,60 @@ cp .env.example .env      # then paste your key into ANTHROPIC_API_KEY
 npm start
 ```
 
-Open **http://localhost:3000** in **Chrome or Edge** (they have the speech recognition the demo uses) and allow the microphone.
+Open **http://localhost:3000** in **Chrome or Edge** and allow the microphone. This is the test console: you talk to the same assistant that answers the phone, without needing a phone line.
 
-Settings in `.env`:
+- **Test console** (`/`): make a call, watch bookings land on the live board, see each step the AI took and what the call cost.
+- **Calls and reports** (`/admin`): results, transcripts, the AI on/off switch, bookings export.
+- **Savings calculator** (`/calculator.html`): the pitch calculator.
+
+With the mock dispatch system there are three test callers:
+
+- **Sarah Whitaker**, a regular. "From home to work" works straight from her caller ID.
+- **Dev Patel**, who has a car on the way. The assistant opens with "Are you calling about your car to Leeds Railway Station?"
+- **New caller**. Try "3 Station Road": there are two in Leeds, and the assistant asks which one.
+
+## Settings
+
+Everything is set in `.env`. The file `.env.example` lists every setting with a comment. The main ones:
 
 | Setting | What it does |
 |---|---|
-| `OPERATOR_NAME` | The name the assistant answers with, e.g. "Leeds Cars". |
-| `VOICE_AGENT_MODEL` | `claude-opus-5-5` (default, best impression) or `claude-haiku-5-5` (the cheap model the pitch costs assume). |
-| `VOICE_AGENT_EFFORT` | `low` (default) keeps replies quick. |
-
-## Running the demo in a meeting
-
-1. Pick who is calling. Each caller shows a different part of the system:
-   - **Sarah Whitaker**, a regular. Caller ID brings up her saved home and work addresses, so "from home to work" just works.
-   - **Dev Patel**, who has a car on the way. The assistant opens with "Are you calling about your car to Leeds Railway Station?" Try "where's my taxi?" or "cancel it".
-   - **New caller**, an unknown number. Try "3 Station Road": there are two in Leeds (Horsforth and Crossgates), and the assistant asks which one.
-2. Press **Start call** and talk. The assistant listens again automatically after each reply.
-3. Point at the right-hand side as you go. The booking lands on the dispatch board, "What the AI did" shows each step, and the meter shows what that call cost.
-4. Show the safety rails. Say "my driver was rude" and it passes you to a person with a one-line summary. Say "I left my phone in a cab" and it logs lost property.
-5. If the microphone plays up, use the **Things to try** buttons or type instead.
-
-## What it handles
-
-- Bookings now or later, with read-back and a clear yes before anything is booked
-- Local names: "Jimmy's", "the LGI", "LBA", "the Original Oak", "Headingley Stadium", "Elland Road" and more
-- Fare quotes and arrival times from the fare engine only, never made up
-- "Where's my car?", cancellations (only for bookings made from the same number), lost property
-- Handing over to a person for complaints, emergencies, accounts, vulnerable passengers, or when it can't understand the caller
-
-## Costs while demoing
-
-Each turn sends a few thousand tokens. On `claude-opus-5-5`, a 2-minute demo call costs a few pence. On `claude-haiku-5-5` it is a fraction of a penny. The meter in the app shows the estimate live.
+| `ANTHROPIC_API_KEY` | Lets the assistant think. |
+| `OPERATOR_NAME` | The name it answers with. |
+| `VOICE_AGENT_MODEL` | `claude-opus-5-5` (default) or `claude-haiku-5-5` (cheaper, usually quicker to reply). |
+| `PUBLIC_URL`, `TWILIO_AUTH_TOKEN` | Turn the phone line on. |
+| `ADMIN_PASSWORD` | Dashboard password. Required once `PUBLIC_URL` is set. |
+| `HUMAN_TRANSFER_NUMBER` | Where calls go when the AI hands over, is switched off, or fails. |
+| `DISPATCH_ADAPTER` | `mock`, or `http` for a real dispatch system. |
 
 ## How it fits together
 
 ```
-Browser (speech in/out, phone panel, dispatch board)
-   │  POST /api/calls, /api/calls/:id/turn (streamed replies)
-   ▼
-src/server.ts  ──►  src/agent.ts  (Claude, tools, guardrails)
-                        │
-                        ├─ src/gazetteer.ts  (Leeds address finder)
-                        └─ src/dispatch.ts   (mock bookings, fares, drivers)
-```
+Caller ──► Twilio number ──► POST /twilio/voice      "what do I do with this call?"
+                              ◄── connect to /twilio/relay, greet the caller
+           Twilio speech ◄──► /twilio/relay           caller's words in, assistant's words out
+                              POST /twilio/handoff    "session over": hang up, or dial the human line
 
-For a real deployment, `dispatch.ts` is replaced by the operator's dispatch API, `gazetteer.ts` by a proper address database, and the browser's speech by a phone line (for example Twilio) with production speech-to-text and text-to-speech.
+src/twilio.ts    the phone line
+src/agent.ts     the assistant: instructions, actions, guardrails
+src/gazetteer.ts address finder
+src/dispatch/    mock.ts (pretend dispatch), http.ts (template for a real one)
+src/store.ts     bookings, calls, transcripts, reports, retention
+src/server.ts    web server, dashboard, test console
+public/          the pages
+```
 
 ## Checks
 
 ```bash
-npm test        # the booking tools and guardrails (no API key needed)
+npm test        # 32 checks, no API key or phone line needed
 npm run check   # TypeScript
 ```
+
+The tests include a simulated phone call: the test plays the part of Twilio and a script plays the part of Claude.
+
+## What is and is not proven
+
+- **Tested here:** every action and guardrail, the phone-line logic against a simulated Twilio, the dashboard in a browser, production startup.
+- **Not yet tested against the real services:** a live Twilio call and a live Claude conversation. Do both before showing anyone. The Twilio parts follow Twilio's ConversationRelay documentation, but the first real call may still need small fixes.
+- **Not real yet:** the dispatch connection. The mock makes up drivers and fares. See [docs/DISPATCH-API.md](docs/DISPATCH-API.md).

@@ -1,7 +1,13 @@
-// A small Leeds address finder for the demo.
-// Coordinates are approximate (good enough for fares and ETAs in a demo).
-// In production this would be Royal Mail PAF / OS AddressBase plus a curated
-// list of landmarks, pubs and venues the call handlers already use.
+// Leeds address finder.
+// 1. A built-in list of landmarks, pubs, venues and main streets with the names
+//    callers actually use ("Jimmy's", "the LGI"). Coordinates are approximate.
+// 2. Any UK postcode, looked up live (postcodes.io by default) and cached.
+// For street-level search across every address, plug a licensed address
+// database (Royal Mail PAF / OS Places) in behind findAddress().
+
+import { createHash } from "node:crypto";
+import { config } from "./config.js";
+import { db } from "./db.js";
 
 export interface Place {
   id: string;
@@ -61,23 +67,72 @@ export const PLACES: Place[] = [
 const byId = new Map(PLACES.map((p) => [p.id, p]));
 
 export interface ResolvedAddress {
-  address_id: string; // place id, with "#<house number>" for streets
+  address_id: string; // id, with "#<house number or name>" where one is needed
   label: string; // full spoken form, e.g. "14 Stainbeck Lane, Chapel Allerton, LS7"
-  place: Place;
-  house_number?: string;
+  area: string;
+  postcode: string;
+  district: string; // council district, used for the service-area check
+  lat: number;
+  lng: number;
+  house?: string;
 }
 
-/** Turn an address_id (e.g. "otley-road-ls6#12") back into an address. */
+interface CachedAddress {
+  id: string;
+  label: string;
+  area: string | null;
+  postcode: string | null;
+  district: string | null;
+  lat: number;
+  lng: number;
+  needs_house: number;
+}
+
+const getCached = db.prepare("SELECT * FROM addresses WHERE id = ?");
+const putCached = db.prepare(
+  "INSERT OR REPLACE INTO addresses (id, label, area, postcode, district, lat, lng, needs_house, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+);
+
+/** Turn an address_id (e.g. "otley-road-ls6#12" or "pc-LS61AA#12") back into an address. */
 export function resolveAddressId(addressId: string): ResolvedAddress | null {
-  const [id, houseNumber] = addressId.split("#");
+  const hash = addressId.indexOf("#");
+  const id = hash < 0 ? addressId : addressId.slice(0, hash);
+  const house = hash < 0 ? "" : addressId.slice(hash + 1).trim().slice(0, 40);
   const place = byId.get(id);
-  if (!place) return null;
-  if (place.kind === "street" && !houseNumber) return null;
-  const label =
-    place.kind === "street"
-      ? `${houseNumber} ${place.name}, ${place.area}, ${place.postcode}`
-      : `${place.name}, ${place.area}, ${place.postcode}`;
-  return { address_id: houseNumber ? `${id}#${houseNumber}` : id, label, place, house_number: houseNumber };
+  if (place) {
+    if (place.kind === "street" && !house) return null;
+    const street = place.kind === "street";
+    return {
+      address_id: street ? `${id}#${house}` : id,
+      label: street ? `${house} ${place.name}, ${place.area}, ${place.postcode}` : `${place.name}, ${place.area}, ${place.postcode}`,
+      area: place.area,
+      postcode: place.postcode,
+      district: "Leeds",
+      lat: place.lat,
+      lng: place.lng,
+      ...(street ? { house } : {}),
+    };
+  }
+  const row = getCached.get(id) as unknown as CachedAddress | undefined;
+  if (!row) return null;
+  if (row.needs_house && !house) return null;
+  return {
+    address_id: row.needs_house ? `${id}#${house}` : id,
+    label: row.needs_house ? `${house}, ${row.label}` : row.label,
+    area: row.area ?? "",
+    postcode: row.postcode ?? "",
+    district: row.district ?? "",
+    lat: row.lat,
+    lng: row.lng,
+    ...(row.needs_house ? { house } : {}),
+  };
+}
+
+/** Register an address that came from another system (e.g. a customer's saved place in dispatch). */
+export function registerAddress(a: { label: string; lat: number; lng: number; postcode?: string; area?: string; district?: string }): ResolvedAddress {
+  const id = "ext-" + createHash("sha1").update(a.label.toLowerCase()).digest("hex").slice(0, 12);
+  putCached.run(id, a.label, a.area ?? null, a.postcode ?? null, a.district ?? null, a.lat, a.lng, 0, Date.now());
+  return resolveAddressId(id)!;
 }
 
 function normalise(s: string): string {
@@ -95,18 +150,19 @@ function normalise(s: string): string {
 export interface AddressMatch {
   address_id: string | null; // null when a house number is still needed
   label: string;
-  kind: Place["kind"];
+  kind: "landmark" | "street" | "postcode";
   area: string;
   needs_house_number: boolean;
   score: number;
 }
 
-/** Fuzzy search: what a caller said -> candidate addresses, best first. */
-export function findAddress(query: string, nearArea?: string): AddressMatch[] {
+/** Fuzzy search of the built-in list: what a caller said -> candidates, best first. */
+export function findLocal(query: string, nearArea?: string): AddressMatch[] {
   const raw = normalise(query);
   const numMatch = raw.match(/^(\d+[a-z]?)\s+(.*)$/);
   const houseNumber = numMatch?.[1];
   const q = numMatch ? numMatch[2] : raw;
+  if (!q) return [];
   const qTokens = new Set(q.split(" ").filter((t) => t.length > 1));
   const area = nearArea ? normalise(nearArea) : "";
 
@@ -145,8 +201,80 @@ export function findAddress(query: string, nearArea?: string): AddressMatch[] {
   });
 }
 
+// ---- Postcodes --------------------------------------------------------------
+const POSTCODE_RE = /\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/i;
+
+export class AddressLookupUnavailable extends Error {}
+
+async function lookupPostcode(outward: string, inward: string): Promise<CachedAddress | null> {
+  const compact = (outward + inward).toUpperCase();
+  const id = `pc-${compact}`;
+  const hit = getCached.get(id) as unknown as CachedAddress | undefined;
+  if (hit) return hit;
+  let res: Response;
+  try {
+    res = await fetch(`${config.postcodeApiUrl}/postcodes/${compact}`, { signal: AbortSignal.timeout(3000) });
+  } catch {
+    throw new AddressLookupUnavailable("postcode lookup timed out");
+  }
+  if (res.status === 404) return null;
+  if (!res.ok) throw new AddressLookupUnavailable(`postcode lookup failed (${res.status})`);
+  const r = ((await res.json()) as any)?.result;
+  if (!r || typeof r.latitude !== "number" || typeof r.longitude !== "number") return null;
+  const area = String(r.admin_ward || r.parish || r.admin_district || "");
+  const postcode = String(r.postcode || `${outward} ${inward}`).toUpperCase();
+  putCached.run(id, `${postcode}${area ? `, ${area}` : ""}`, area, postcode, String(r.admin_district || ""), r.latitude, r.longitude, 1, Date.now());
+  return getCached.get(id) as unknown as CachedAddress;
+}
+
+/**
+ * Find an address from what the caller said.
+ * A full postcode (with the house number or name in front, e.g. "12A LS6 1AA") works for any UK address.
+ */
+export async function findAddress(query: string, nearArea?: string): Promise<{ matches: AddressMatch[]; hint?: string }> {
+  const pc = query.match(POSTCODE_RE);
+  if (pc) {
+    const row = await lookupPostcode(pc[1], pc[2]);
+    if (!row) return { matches: [], hint: "That postcode does not exist. Ask the caller to repeat it one letter at a time." };
+    const house = query.replace(pc[0], " ").replace(/[,#]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+    const resolved = house ? resolveAddressId(`${row.id}#${house}`) : null;
+    return {
+      matches: [
+        {
+          address_id: resolved?.address_id ?? null,
+          label: resolved?.label ?? `${row.label} (house number or name needed)`,
+          kind: "postcode",
+          area: row.area ?? "",
+          needs_house_number: !resolved,
+          score: 100,
+        },
+      ],
+    };
+  }
+  const matches = findLocal(query, nearArea);
+  if (matches.length) return { matches };
+  return { matches: [], hint: "No match. Ask for the postcode and house number, or a nearby landmark." };
+}
+
+/** Place names to help speech recognition (sent to the phone line as hints). */
+export function speechHints(maxChars = 900): string {
+  const names = new Set<string>();
+  for (const p of PLACES) {
+    names.add(p.area);
+    names.add(p.name.split(",")[0].replace(/^The /, ""));
+  }
+  for (const extra of ["Jimmy's", "LGI", "Leeds Bradford Airport", "Headingley", "Chapel Allerton", "Seacroft", "Harehills", "Meanwood", "Armley", "Bramley", "Pudsey", "Morley", "Garforth", "Moortown", "Alwoodley", "Burley", "Hyde Park", "Holbeck", "Middleton", "Rothwell", "Otley", "Wetherby", "Guiseley", "Yeadon"]) names.add(extra);
+  let out = "";
+  for (const n of names) {
+    if (/,/.test(n)) continue;
+    if (out.length + n.length + 1 > maxChars) break;
+    out += (out ? "," : "") + n;
+  }
+  return out;
+}
+
 /** Straight-line miles between two points. */
-export function milesBetween(a: Place, b: Place): number {
+export function milesBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const R = 3958.8;
   const toRad = (d: number) => (d * Math.PI) / 180;
   const dLat = toRad(b.lat - a.lat);
