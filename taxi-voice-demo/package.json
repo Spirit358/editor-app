@@ -1,0 +1,22 @@
+{
+  "name": "taxi-voice-demo",
+  "version": "0.1.0",
+  "description": "AI phone booking assistant demo for a Leeds private hire operator",
+  "scripts": {
+    "start": "tsx --env-file-if-exists=.env src/server.ts",
+    "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
+    "check": "tsc --noEmit",
+    "test": "tsx test/tools.test.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "private": true,
+  "type": "module"
+}

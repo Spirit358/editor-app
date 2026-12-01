@@ -1,0 +1,230 @@
+<title>Booking Line Savings</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool shown across the table to an operations manager
+   IDEA a dispatch office's cost sheet: today's call handling cost against the cost with AI answering a share of calls
+   PICTURE live chart, AI share of calls (x) vs monthly call-handling cost (y): flat "today" line, falling "with AI" line, green saving gap, marker at the chosen share
+   COLOUR white ground, near-black ink, green #00874c for savings, blue #0a5cff for the AI line, amber marker; night #0e1116
+   TYPE Figtree 800 display + Figtree text
+   LAYOUT laptop: title row, then inputs (left 4fr) beside results and chart (right 7fr); phone: title, headline figure, chart, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--panel:light-dark(#f5f6f8,#161a21);--line:light-dark(#e2e5ea,#2a303a);--ink:light-dark(#12151b,#eef1f5);--muted:light-dark(#5b6472,#9aa3b2);--green:light-dark(#00874c,#2fc27f);--blue:light-dark(#0a5cff,#6b9dff);--amber:light-dark(#b97800,#ffb400);--red:light-dark(#c4211b,#ff6b63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1340px;margin:0 auto}
+main.band{padding-top:16px}
+header{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;padding-bottom:0}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.lede{color:var(--muted);margin:6px 0 0;max-width:62ch}
+.presets{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:40px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.layout{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:20px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}.results{order:-1}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.inputs h2,.results h2{font-size:18px;margin:0 0 4px}
+.group{margin-top:14px}
+.group>p{margin:0 0 6px;color:var(--muted);font-size:14px}
+.field{display:grid;grid-template-columns:minmax(0,1fr) 7.5em;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.field label{font-size:15px}
+.field small{display:block;color:var(--muted);font-size:13px}
+.num{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
+.num span{color:var(--muted);font-size:14px;white-space:nowrap}
+.num input{width:100%;border:0;background:transparent;color:var(--ink);font:16px Figtree,system-ui,sans-serif;padding:9px 4px;text-align:right;font-variant-numeric:tabular-nums}
+.num input:focus{outline:none}.num:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 20%,transparent)}
+.range{padding:10px 0 4px}
+.range label{display:flex;justify-content:space-between;font-weight:700}
+.range output{color:var(--blue);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--blue);height:32px}
+.headline{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-size:clamp(26px,3.2vw,38px);line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat span{color:var(--muted);font-size:14px}
+.stat.lead{border-color:var(--green)}.stat.lead b{color:var(--green)}
+.fig{position:relative;height:300px;margin-top:14px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Figtree,system-ui,sans-serif;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+th,td{padding:7px 6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;color:var(--muted);font-size:14px}
+tr.total td{font-weight:800;border-top:2px solid var(--ink)}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.mine{margin-top:16px;border:1px dashed var(--amber);border-radius:14px;padding:14px;background:color-mix(in srgb,var(--amber) 7%,var(--bg))}
+.mine h3{margin:0;font-size:16px}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-top:14px}
+.toggle input{width:18px;height:18px}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+.sum{font-size:14px;color:var(--muted);margin:10px 0 0}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.fig{height:240px}}
+</style>
+
+<header class="band">
+  <div>
+    <h1>AI booking line: savings calculator</h1>
+    <p class="lede">What it costs Leeds to answer the phones today, and what changes when an AI assistant takes a share of the calls. Change any figure to match your numbers.</p>
+  </div>
+  <div class="presets" role="group" aria-label="Scenarios">
+    <button type="button" data-preset="pilot">Pilot: nights and overflow</button>
+    <button type="button" data-preset="status">Where's my car calls</button>
+    <button type="button" data-preset="full">Full rollout</button>
+  </div>
+</header>
+
+<main class="band layout">
+  <section class="panel inputs" aria-label="Inputs">
+    <div class="range">
+      <label for="share">Calls the AI handles fully <output id="shareOut">35%</output></label>
+      <input id="share" type="range" min="0" max="90" step="5" value="35">
+    </div>
+    <div class="group">
+      <p>Today's phones</p>
+      <div class="field"><label for="calls">Calls per day<small>All booking-line calls</small></label><div class="num"><input id="calls" type="number" min="0" step="50" value="1500"></div></div>
+      <div class="field"><label for="mins">Average call length</label><div class="num"><input id="mins" type="number" min="0.5" step="0.1" value="2"><span>min</span></div></div>
+      <div class="field"><label for="wage">Call handler cost per hour<small>Pay plus NI, holiday, nights, supervision</small></label><div class="num"><span>£</span><input id="wage" type="number" min="0" step="0.5" value="17"></div></div>
+      <div class="field"><label for="perHour">Calls a handler takes per hour</label><div class="num"><input id="perHour" type="number" min="1" step="1" value="20"></div></div>
+    </div>
+    <div class="group">
+      <p>Calls that ring off unanswered</p>
+      <div class="field"><label for="abandon">Calls abandoned today</label><div class="num"><input id="abandon" type="number" min="0" max="100" step="1" value="8"><span>%</span></div></div>
+      <div class="field"><label for="recover">Of those, the AI would answer</label><div class="num"><input id="recover" type="number" min="0" max="100" step="5" value="50"><span>%</span></div></div>
+      <div class="field"><label for="convert">Answered calls that become a booking</label><div class="num"><input id="convert" type="number" min="0" max="100" step="5" value="70"><span>%</span></div></div>
+      <div class="field"><label for="margin">Operator's margin per booking<small>Assumption: set to your own figure</small></label><div class="num"><span>£</span><input id="margin" type="number" min="0" step="0.1" value="1.5"></div></div>
+    </div>
+    <div class="group">
+      <p>The AI service</p>
+      <div class="field"><label for="price">Price per AI-handled call</label><div class="num"><input id="price" type="number" min="0" step="1" value="30"><span>p</span></div></div>
+      <div class="field"><label for="minimum">Monthly minimum</label><div class="num"><span>£</span><input id="minimum" type="number" min="0" step="100" value="1500"></div></div>
+      <div class="field"><label for="setup">One-off setup</label><div class="num"><span>£</span><input id="setup" type="number" min="0" step="500" value="7500"></div></div>
+    </div>
+    <div class="group" id="costInputs" hidden>
+      <p>My costs (not shown to the client)</p>
+      <div class="field"><label for="runCost">Running cost per call minute<small>Phone line, speech, AI model, servers</small></label><div class="num"><input id="runCost" type="number" min="0" step="0.5" value="5"><span>p</span></div></div>
+      <div class="field"><label for="fixed">Fixed costs per month<small>Hosting, monitoring, insurance</small></label><div class="num"><span>£</span><input id="fixed" type="number" min="0" step="50" value="400"></div></div>
+    </div>
+    <label class="toggle"><input id="showMine" type="checkbox"> Show my margins (keep off when presenting)</label>
+    <button type="button" id="reset" style="margin-top:10px">Reset to defaults</button>
+  </section>
+
+  <section class="results" aria-label="Results">
+    <div class="headline">
+      <div class="stat lead"><b id="hBenefit">£0</b><span>better off each month</span></div>
+      <div class="stat"><b id="hYear">£0</b><span>a year</span></div>
+      <div class="stat"><b id="hPayback">0</b><span>to pay back setup</span></div>
+    </div>
+    <div class="fig" id="fig" role="img" aria-label="Monthly call handling cost today and with AI, by share of calls the AI handles"><svg id="chart"></svg></div>
+    <div class="legend"><span><i style="background:var(--ink)"></i>Cost today</span><span><i style="background:var(--blue)"></i>Cost with AI (handlers + AI fee)</span><span><i style="background:color-mix(in srgb,var(--green) 45%,transparent);height:10px"></i>Saving</span></div>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Per month</th><th>Today</th><th>With AI</th><th>Change</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <p class="sum" id="sum"></p>
+
+    <div class="mine" id="mine" hidden>
+      <h3>My side of the deal</h3>
+      <div class="scroll">
+        <table><tbody id="mineBody"></tbody></table>
+      </div>
+    </div>
+    <p class="note">Sample figures. Wages from Leeds call handler pay of about £10–14 an hour plus on-costs. Abandoned-call rate, booking margin and call volume are placeholders until the operator shares real numbers. A month is 30.4 days. Handler savings only become real when rota hours are reduced or moved to other work.</p>
+  </section>
+</main>
+
+<script>
+{
+const ids=["share","calls","mins","wage","perHour","abandon","recover","convert","margin","price","minimum","setup","runCost","fixed"];
+const el=Object.fromEntries(ids.map(i=>[i,document.getElementById(i)]));
+const DEFAULTS=Object.fromEntries(ids.map(i=>[i,el[i].value]));
+const PRESETS={pilot:{share:20,price:30,minimum:1500},status:{share:15,price:25,minimum:1000},full:{share:60,price:25,minimum:3000}};
+const gbp=(v,dp=0)=>(v<0?"−":"")+"£"+Math.abs(v).toLocaleString("en-GB",{minimumFractionDigits:dp,maximumFractionDigits:dp});
+const pence=v=>(v*100).toFixed(0)+"p";
+const DAYS=30.4;
+const val=k=>Math.max(0,parseFloat(el[k].value)||0);
+
+function model(shareOverride){
+  const s=(shareOverride??val("share"))/100;
+  const callsM=val("calls")*DAYS;
+  const humanPerCall=val("wage")/Math.max(1,val("perHour"));
+  const today=callsM*humanPerCall;
+  const aiCalls=callsM*s;
+  const fee=aiCalls>0?Math.max(val("minimum"),aiCalls*val("price")/100):0;
+  const handlersWithAi=(callsM-aiCalls)*humanPerCall;
+  const withAi=handlersWithAi+fee;
+  const recovered=callsM*val("abandon")/100*val("recover")/100*val("convert")/100*(s>0?1:0);
+  const recoveredValue=recovered*val("margin");
+  const saving=today-withAi;
+  const benefit=saving+recoveredValue;
+  const myCost=aiCalls*val("mins")*val("runCost")/100+(aiCalls>0?val("fixed"):0);
+  return {s,callsM,humanPerCall,today,aiCalls,fee,handlersWithAi,withAi,recovered,recoveredValue,saving,benefit,myCost,myProfit:fee-myCost};
+}
+
+const svg=document.getElementById("chart"),fig=document.getElementById("fig");
+function draw(){
+  const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
+  const m={l:W<520?52:64,r:18,t:22,b:36};
+  const pts=[];for(let p=0;p<=90;p+=2.5)pts.push([p,model(p)]);
+  const yMax=Math.max(...pts.map(([,r])=>Math.max(r.today,r.withAi)))*1.08||1;
+  const x=p=>m.l+(W-m.l-m.r)*p/90, y=v=>m.t+(H-m.t-m.b)*(1-v/yMax);
+  const step=yMax>40000?10000:yMax>15000?5000:yMax>6000?2000:1000;
+  let g="";
+  for(let v=0;v<=yMax;v+=step){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${v>=1000?"£"+v/1000+"k":"£"+v}</text>`}
+  for(let p=0;p<=90;p+=W<520?30:15)g+=`<text x="${x(p)}" y="${H-12}" text-anchor="middle">${p}%</text>`;
+  const gap=pts.map(([p,r])=>`${x(p)},${y(r.today)}`).join(" ")+" "+pts.slice().reverse().map(([p,r])=>`${x(p)},${y(Math.min(r.today,r.withAi))}`).join(" ");
+  g+=`<polygon points="${gap}" fill="color-mix(in srgb,var(--green) 28%,transparent)"/>`;
+  g+=`<polyline points="${pts.map(([p,r])=>`${x(p)},${y(r.today)}`).join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+  g+=`<polyline points="${pts.map(([p,r])=>`${x(p)},${y(r.withAi)}`).join(" ")}" fill="none" stroke="var(--blue)" stroke-width="3"/>`;
+  const cur=model(),cx=x(cur.s*100);
+  g+=`<line x1="${cx}" x2="${cx}" y1="${y(cur.today)}" y2="${y(cur.withAi)}" stroke="var(--amber)" stroke-width="3"/>`;
+  g+=`<circle cx="${cx}" cy="${y(cur.withAi)}" r="6" fill="var(--amber)" stroke="var(--bg)" stroke-width="2"/>`;
+  const lbl=`${gbp(cur.saving)} saved`, right=cx>W*0.6;
+  g+=`<text x="${cx+(right?-10:10)}" y="${(y(cur.today)+y(cur.withAi))/2+4}" text-anchor="${right?"end":"start"}" style="fill:var(--ink);font-weight:700">${cur.saving>=0?lbl:gbp(-cur.saving)+" extra"}</text>`;
+  g+=`<text x="${W-m.r}" y="${m.t-6}" text-anchor="end">Share of calls the AI handles →</text>`;
+  svg.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe(fig);
+
+function render(){
+  const r=model();
+  document.getElementById("shareOut").textContent=Math.round(r.s*100)+"%";
+  document.getElementById("hBenefit").textContent=gbp(r.benefit);
+  document.getElementById("hYear").textContent=gbp(r.benefit*12);
+  const pb=r.benefit>0?val("setup")/r.benefit:Infinity;
+  document.getElementById("hPayback").textContent=!isFinite(pb)?"never":pb<1?"< 1 month":pb.toFixed(1)+" months";
+  const row=(name,a,b,cls="")=>{const d=a===null?b:b-a;const good=a===null?d>=0:d<=0;return `<tr class="${cls}"><td>${name}</td><td>${a===null?"–":gbp(a)}</td><td>${gbp(b)}</td><td class="${Math.abs(d)<0.5?"":good?"pos":"neg"}">${a===null?"+":d>0?"+":""}${gbp(d)}</td></tr>`};
+  document.getElementById("tbody").innerHTML=
+    row(`Call handlers (${Math.round(r.callsM).toLocaleString("en-GB")} calls)`,r.today,r.handlersWithAi)+
+    row(`AI service (${Math.round(r.aiCalls).toLocaleString("en-GB")} calls)`,0,r.fee)+
+    row("Bookings recovered from missed calls",null,r.recoveredValue)+
+    `<tr class="total"><td>Better off by</td><td></td><td></td><td class="${r.benefit>=0?"pos":"neg"}">${gbp(r.benefit)}</td></tr>`;
+  document.getElementById("sum").textContent=`A handler-answered call costs ${pence(r.humanPerCall)} (£${val("wage")} ÷ ${val("perHour")} calls). An AI-handled call costs ${pence(r.aiCalls?r.fee/r.aiCalls:val("price")/100)} including the monthly minimum. About ${Math.round(r.recovered).toLocaleString("en-GB")} extra bookings a month come from calls that would have rung off.`;
+  const margin=r.fee>0?r.myProfit/r.fee*100:0;
+  document.getElementById("mineBody").innerHTML=
+    `<tr><td>Revenue (AI fee)</td><td>${gbp(r.fee)}</td></tr><tr><td>Running costs (${Math.round(r.aiCalls*val("mins")).toLocaleString("en-GB")} call minutes + fixed)</td><td>${gbp(r.myCost)}</td></tr>`+
+    `<tr class="total"><td>Gross profit per month</td><td class="${r.myProfit>=0?"pos":"neg"}">${gbp(r.myProfit)} (${margin.toFixed(0)}%)</td></tr><tr><td>Plus one-off setup</td><td>${gbp(val("setup"))}</td></tr>`;
+  draw();
+  try{localStorage.setItem("calc",JSON.stringify(Object.fromEntries(ids.map(i=>[i,el[i].value]))))}catch{}
+}
+
+function setPreset(name){
+  document.querySelectorAll("[data-preset]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.preset===name)));
+  if(name)Object.entries(PRESETS[name]).forEach(([k,v])=>el[k].value=v);
+  render();
+}
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>setPreset(b.dataset.preset)));
+ids.forEach(i=>el[i].addEventListener("input",()=>{document.querySelectorAll("[data-preset]").forEach(b=>b.setAttribute("aria-pressed","false"));render()}));
+const showMine=document.getElementById("showMine");
+showMine.addEventListener("change",()=>{document.getElementById("mine").hidden=document.getElementById("costInputs").hidden=!showMine.checked});
+document.getElementById("reset").addEventListener("click",()=>{ids.forEach(i=>el[i].value=DEFAULTS[i]);setPreset(null)});
+try{const saved=JSON.parse(localStorage.getItem("calc")||"null");if(saved)ids.forEach(i=>{if(saved[i]!==undefined)el[i].value=saved[i]})}catch{}
+render();
+}
+</script>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Booking Line Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <div>
+        <h1>AI booking line</h1>
+        <p class="sub"><span id="operator">Leeds</span> · demo with a mock dispatch system</p>
+      </div>
+    </div>
+    <nav class="toplinks">
+      <a href="calculator.html">Savings calculator</a>
+      <button id="reset" class="ghost" type="button">Reset demo</button>
+    </nav>
+  </header>
+
+  <div id="keyWarning" class="warning" hidden>
+    No Anthropic API key found. Add <code>ANTHROPIC_API_KEY</code> to <code>.env</code> and restart. The board and controls still work.
+  </div>
+
+  <main class="grid">
+    <!-- Phone -->
+    <section class="phone" aria-label="Phone call">
+      <div class="phone-head">
+        <label for="caller">Calling from</label>
+        <select id="caller"></select>
+      </div>
+
+      <div class="call-state">
+        <button id="callBtn" class="call" type="button">Start call</button>
+        <div class="status-line"><span id="status">Ready</span><span id="timer" class="timer">0:00</span></div>
+      </div>
+
+      <div id="transcript" class="transcript" aria-live="polite">
+        <p class="empty">Pick a caller and press <b>Start call</b>. Talk into your microphone, or type below.</p>
+      </div>
+
+      <form id="sayForm" class="say" autocomplete="off">
+        <button id="micBtn" class="mic" type="button" title="Hold a conversation by voice" aria-pressed="false" disabled>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+          <span class="sr">Microphone</span>
+        </button>
+        <input id="sayInput" type="text" placeholder="Type what the caller says…" disabled>
+        <button id="sendBtn" type="submit" disabled>Send</button>
+      </form>
+
+      <div class="options">
+        <label><input id="voiceOn" type="checkbox" checked> Speak replies</label>
+        <label><input id="handsFree" type="checkbox" checked> Listen automatically after each reply</label>
+      </div>
+
+      <div class="try">
+        <h3>Things to try</h3>
+        <div id="chips" class="chips"></div>
+      </div>
+    </section>
+
+    <!-- Dispatch board -->
+    <section class="board" aria-label="Dispatch board">
+      <div class="board-head">
+        <h2>Dispatch board</h2>
+        <span id="live" class="live" hidden>Live call</span>
+      </div>
+
+      <div class="meter" id="meter">
+        <div><b id="mMin">0:00</b><span>call length</span></div>
+        <div><b id="mLlm">0.0p</b><span>AI model</span></div>
+        <div><b id="mVoice">0.0p</b><span>phone + voice</span></div>
+        <div class="total"><b id="mTotal">0.0p</b><span>this call</span></div>
+      </div>
+      <p class="fine" id="modelNote"></p>
+
+      <h3>Bookings</h3>
+      <div id="bookings" class="cards"></div>
+
+      <div class="two">
+        <div>
+          <h3>Passed to a person</h3>
+          <div id="handoffs" class="cards small"><p class="none">None yet</p></div>
+        </div>
+        <div>
+          <h3>Lost property</h3>
+          <div id="lost" class="cards small"><p class="none">None yet</p></div>
+        </div>
+      </div>
+
+      <details class="log" open>
+        <summary>What the AI did on this call</summary>
+        <ol id="toolLog"></ol>
+      </details>
+    </section>
+  </main>
+
+  <footer class="foot">Demo only: fictional customers and drivers, a made-up tariff, and approximate Leeds locations. Voice uses your browser's speech features (best in Chrome or Edge).</footer>
+  <script src="app.js"></script>
+</body>
+</html>
