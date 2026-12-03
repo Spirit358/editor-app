@@ -6,7 +6,8 @@
     "start": "node --disable-warning=ExperimentalWarning --import tsx --env-file-if-exists=.env src/server.ts",
     "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
     "check": "tsc --noEmit",
-    "test": "node --disable-warning=ExperimentalWarning --import tsx test/tools.test.ts && node --disable-warning=ExperimentalWarning --import tsx test/us-profile.test.ts && node --disable-warning=ExperimentalWarning --import tsx test/phone-line.test.ts"
+    "demo-profile": "node --disable-warning=ExperimentalWarning --import tsx src/demo-profile.ts",
+    "test": "node --disable-warning=ExperimentalWarning --import tsx test/tools.test.ts && node --disable-warning=ExperimentalWarning --import tsx test/us-profile.test.ts && node --disable-warning=ExperimentalWarning --import tsx test/demo-profile.test.ts && node --disable-warning=ExperimentalWarning --import tsx test/phone-line.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.15.0",

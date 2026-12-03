@@ -20,6 +20,8 @@ One file describes each business: sizes, prices, area, hours, rules. Two example
 
 The business names, prices and customers in them are made up. See [docs/BUSINESS-PROFILE.md](docs/BUSINESS-PROFILE.md) to set up a real firm, and [docs/GO-LIVE.md](docs/GO-LIVE.md) to put it on a real phone number.
 
+Who to sell it to first: `pitch/outreach/` has a ranked list of 100 UK firms with a message for each, and the plan for contacting them. `npm run demo-profile -- 7` makes a demonstration that answers in the name of firm number 7 on that list.
+
 What to charge for it: `pitch/pricing-survey.html` is the source of a pricing survey page (four questions for firm owners, and the price range their answers point to). It saves answers only when opened as a published Claude artifact.
 
 ## Try it on your computer
@@ -65,7 +67,7 @@ The assistant never works out a price or a date itself. Prices come from the pro
 ## Checks
 
 ```bash
-npm test        # 38 checks, no API key or phone line needed
+npm test        # 42 checks, no API key or phone line needed
 npm run check   # TypeScript
 ```
 

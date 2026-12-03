@@ -75,6 +75,10 @@ const schema = z.object({
     price_note: z.string(),
   }),
   payment_methods: z.array(z.object({ id, say: z.string() })).min(1),
+  // Things the firm sells that only the office can price. The assistant takes the details and leaves a quote request.
+  other_services: z.array(z.object({ id, name: z.string(), what_it_is: z.string(), ask: z.string() })).default([]),
+  // Spoken at the start of every call when this profile is a sales demonstration and not the firm's live line.
+  demo_notice: z.string().default(""),
   facts: z.array(z.string()).default([]),
   speech_hints: z.array(z.string()).default([]),
   demo: z

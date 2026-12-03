@@ -80,12 +80,20 @@
     { "id": "payment_link", "say": "a secure payment link the office sends by text before delivery" }
   ],
 
+  "other_services": [
+    { "id": "wait_and_load", "name": "wait and load", "what_it_is": "The lorry waits while the customer loads it, then takes the waste away. No skip is left and no permit is needed.", "ask": "what the waste is, roughly how much, the postcode, and which day." },
+    { "id": "roro", "name": "roll-on roll-off containers", "what_it_is": "Large 20 to 40 yard containers for building sites and big clearances.", "ask": "what the waste is, which size if they know, the site postcode, whether there is room for a large lorry, and how long they need it." },
+    { "id": "grab_hire", "name": "grab lorry hire", "what_it_is": "A grab lorry lifts soil, rubble or green waste straight from the ground and takes it away.", "ask": "what the material is, roughly how many tonnes or how big the pile is, the postcode, and whether the lorry can get within a few metres of it." },
+    { "id": "aggregates", "name": "aggregates and topsoil", "what_it_is": "Loose or bagged sand, gravel, hardcore and topsoil, delivered.", "ask": "which material, how much, the delivery postcode, and which day." },
+    { "id": "trade_waste", "name": "regular trade waste collections", "what_it_is": "Scheduled collections for shops, offices and other businesses.", "ask": "the kind of business, what the waste is, how often they want it collected, and the postcode." }
+  ],
+
   "facts": [
     "A skip must be filled level with the top of its sides. An overfilled skip cannot legally be moved.",
     "No fires in the skip.",
     "The lorry needs about three metres of width to get onto a drive. We can put boards down to protect the surface if asked.",
     "We are a registered waste carrier and recycle over ninety percent of what we collect.",
-    "Roll-on roll-off containers, regular trade waste collections and trade accounts are quoted by the office: take a message."
+    "Trade accounts are set up by the office: take a message."
   ],
 
   "speech_hints": ["skip", "mini skip", "midi skip", "builders skip", "maxi skip", "hardcore", "rubble", "plasterboard", "Leeds", "Bradford", "Wakefield", "Headingley", "Horsforth", "Pudsey", "Morley", "Garforth", "Wetherby", "Otley", "Rothwell", "Roundhay", "Chapel Allerton"],
@@ -104,7 +112,8 @@
       { "caller": 1, "text": "When's my skip coming?" },
       { "caller": 2, "text": "I've got an old sofa, two mattresses and a fridge to get rid of. Can you take them?" },
       { "caller": 2, "text": "Can I put asbestos sheets in one of your skips?" },
-      { "caller": 2, "text": "I run a building firm and want to set up a trade account" }
+      { "caller": 2, "text": "I run a building firm and want to set up a trade account" },
+      { "caller": 2, "text": "Do you do grab lorries? I've got about ten tonnes of soil to shift" }
     ]
   }
 }

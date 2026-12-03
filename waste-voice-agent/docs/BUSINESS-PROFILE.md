@@ -28,6 +28,8 @@ Sit down with the owner for half an hour with their price list. These are the qu
 | `prohibited_items`, `prohibited_advice` | What the firm will not take, and what to tell callers who have it. |
 | `clearance` | Load sizes and prices for the "we load it" service, or `"enabled": false`. |
 | `payment_methods` | How customers can pay. The assistant never takes card details. |
+| `other_services` | Work the firm does that only the office can price, such as grab hire or roll-on roll-off. For each: what it is, and what to ask the caller. The assistant asks those questions and leaves a quote request for the office. |
+| `demo_notice` | Leave out for a live line. For a sales demonstration, a sentence spoken at the start of every call saying it is a demonstration. `npm run demo-profile` fills it in. |
 | `facts` | Anything else the assistant may tell callers: loading rules, access needs, licences. One fact per line. |
 | `speech_hints` | Local place names and trade words, to help the phone line hear them correctly. |
 | `demo` | Made-up callers for the test console. Ignored when `SEED_DEMO_DATA=false`. |
