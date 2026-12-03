@@ -1,0 +1,108 @@
+{
+  "business_name": "Tidy Yard Dumpsters",
+  "trade": "dumpster rental and junk removal company",
+  "base": "Plano, Texas, serving the north Dallas area",
+  "country": "US",
+  "currency": "USD",
+  "timezone": "America/Chicago",
+  "voice_language": "en-US",
+  "ref_prefix": "TY",
+
+  "words": {
+    "container": "dumpster",
+    "containers": "dumpsters",
+    "hire": "rental",
+    "clearance": "junk removal",
+    "postcode": "zip code",
+    "private_land": "your driveway or other private property",
+    "road": "the street",
+    "emergency_number": "911",
+    "price_note": "Prices are before sales tax."
+  },
+
+  "service_area": {
+    "description": "Plano, Frisco, McKinney, Allen, Richardson, Garland and north Dallas",
+    "postcode_prefixes": ["750", "752"],
+    "zones": [
+      { "name": "extended area delivery", "postcode_prefixes": ["7521", "7522", "7523", "7524"], "surcharge": 40 }
+    ]
+  },
+
+  "office_hours": { "mon": "07:00-18:00", "tue": "07:00-18:00", "wed": "07:00-18:00", "thu": "07:00-18:00", "fri": "07:00-18:00", "sat": "08:00-14:00", "sun": null },
+  "delivery_days": ["mon", "tue", "wed", "thu", "fri", "sat"],
+  "closed_dates": ["2026-12-25", "2027-01-01"],
+  "same_day_cutoff": "11:00",
+  "daily_job_capacity": 18,
+  "slots": { "am": "between 7 and noon", "pm": "between noon and 5", "any": "any time during the day" },
+
+  "containers": [
+    { "id": "10yd", "name": "10-yard dumpster", "holds": "about 4 pickup truck loads, with 2 tons included", "good_for": "a garage cleanout or a small bathroom remodel. It is the only size that can take concrete, dirt or brick", "price": 349, "hire_days": 7, "heavy_waste_ok": true, "on_road_ok": true },
+    { "id": "15yd", "name": "15-yard dumpster", "holds": "about 6 pickup truck loads, with 2 tons included", "good_for": "a kitchen remodel or flooring removal", "price": 399, "hire_days": 7, "heavy_waste_ok": false, "on_road_ok": true },
+    { "id": "20yd", "name": "20-yard dumpster", "holds": "about 8 pickup truck loads, with 3 tons included", "good_for": "a roof tear-off, a whole-home cleanout or a large remodel", "price": 449, "hire_days": 7, "heavy_waste_ok": false, "on_road_ok": true },
+    { "id": "30yd", "name": "30-yard dumpster", "holds": "about 12 pickup truck loads, with 4 tons included", "good_for": "new construction, a home addition or an estate cleanout", "price": 549, "hire_days": 7, "heavy_waste_ok": false, "on_road_ok": false }
+  ],
+  "extra_day_price": 15,
+  "heavy_waste_means": "concrete, dirt, brick, block or rock",
+
+  "road_permit": {
+    "mode": "customer_arranges",
+    "price": 0,
+    "lead_working_days": 0,
+    "note": "A dumpster on the street needs a permit from the city, which the customer arranges. We can only place it on the street once they have the permit. Most customers use the driveway."
+  },
+
+  "chargeable_items": [
+    { "id": "mattress", "name": "mattress or box spring", "price": 30 },
+    { "id": "appliance", "name": "refrigerator, freezer or AC unit", "price": 50 },
+    { "id": "tire", "name": "tire", "price": 15 },
+    { "id": "tv_monitor", "name": "TV or monitor", "price": 25 }
+  ],
+  "prohibited_items": ["hazardous waste", "asbestos", "wet paint, oil, solvents and other liquids", "propane tanks", "batteries", "medical waste", "railroad ties"],
+  "prohibited_advice": "Dried-out latex paint cans are fine. For hazardous household waste, the caller's city or county runs a drop-off center.",
+
+  "clearance": {
+    "enabled": true,
+    "what_it_is": "Two of our crew come with a truck, carry everything out from wherever it is on the property, sweep up and haul it away. No dumpster needed.",
+    "loads": [
+      { "id": "single_item", "name": "single item", "describes": "one couch, mattress set or appliance", "price": 99 },
+      { "id": "quarter_load", "name": "quarter truck load", "describes": "about one pickup truck bed", "price": 249 },
+      { "id": "half_load", "name": "half truck load", "describes": "about two pickup truck beds, or a one-car garage", "price": 399 },
+      { "id": "three_quarter_load", "name": "three-quarter truck load", "describes": "about three pickup truck beds", "price": 529 },
+      { "id": "full_load", "name": "full truck load", "describes": "about four pickup truck beds, or a whole-home cleanout", "price": 649 }
+    ],
+    "price_note": "The price is an estimate from what the caller describes. The crew confirm the price on site before they load anything."
+  },
+
+  "payment_methods": [
+    { "id": "card_on_delivery", "say": "card to the driver" },
+    { "id": "payment_link", "say": "a secure payment link the office texts before delivery" }
+  ],
+
+  "facts": [
+    "Each dumpster includes a weight allowance. Weight over the allowance is 85 dollars a ton, charged after the load is weighed at the landfill.",
+    "Do not fill above the top rail. An overfilled dumpster cannot be hauled.",
+    "The truck needs about 60 feet in a straight line and 23 feet of overhead clearance to drop a dumpster. We put boards down to protect the driveway if asked.",
+    "The customer does not need to be home for delivery if the spot is clear and marked.",
+    "40-yard containers, permanent commercial service and contractor accounts are quoted by the office: take a message."
+  ],
+
+  "speech_hints": ["dumpster", "roll-off", "junk removal", "shingles", "drywall", "concrete", "Plano", "Frisco", "McKinney", "Allen", "Richardson", "Garland", "Carrollton", "Dallas"],
+
+  "demo": {
+    "callers": [
+      { "phone": "(214) 555-0123", "name": "Maria Alvarez", "address": "4127 Oak Hollow Drive, Plano", "postcode": "75023", "scenario": "on_hire", "container_id": "20yd" },
+      { "phone": "(214) 555-0156", "name": "James Carter", "address": "908 Meadow Creek Lane, Allen", "postcode": "75002", "scenario": "delivery_booked", "container_id": "15yd" },
+      { "phone": "(214) 555-0199", "name": "", "address": "", "postcode": "", "scenario": "new" }
+    ],
+    "things_to_try": [
+      { "caller": 2, "text": "How much is a dumpster? I'm redoing my kitchen. I'm in 75024." },
+      { "caller": 2, "text": "I need a dumpster for a concrete patio I'm breaking up" },
+      { "caller": 0, "text": "My dumpster's full, can you come pick it up?" },
+      { "caller": 0, "text": "Can you swap my dumpster for an empty one?" },
+      { "caller": 1, "text": "When is my dumpster getting delivered?" },
+      { "caller": 2, "text": "I've got an old couch, two mattresses and a fridge to get rid of. Can you haul them?" },
+      { "caller": 2, "text": "Can I put old paint and a propane tank in the dumpster?" },
+      { "caller": 2, "text": "I'm a roofing contractor and want to set up an account" }
+    ]
+  }
+}

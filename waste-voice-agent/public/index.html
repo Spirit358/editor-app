@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI order line: test console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <div>
+        <h1>AI order line</h1>
+        <p class="sub"><span id="operator">…</span> · test console</p>
+      </div>
+    </div>
+    <nav class="toplinks">
+      <a href="/admin">Orders and calls</a>
+      <button id="reset" class="ghost" type="button" hidden>Reset demo data</button>
+    </nav>
+  </header>
+
+  <div id="keyWarning" class="warning" hidden>
+    No Anthropic API key found. Add <code>ANTHROPIC_API_KEY</code> to <code>.env</code> and restart. The board and controls still work.
+  </div>
+
+  <main class="grid">
+    <!-- Phone -->
+    <section class="phone" aria-label="Phone call">
+      <div class="phone-head">
+        <label for="caller">Calling from</label>
+        <select id="caller"></select>
+      </div>
+
+      <div class="call-state">
+        <button id="callBtn" class="call" type="button">Start call</button>
+        <div class="status-line"><span id="status">Ready</span><span id="timer" class="timer">0:00</span></div>
+      </div>
+
+      <div id="transcript" class="transcript" aria-live="polite">
+        <p class="empty">Pick a caller and press <b>Start call</b>. Talk into your microphone, or type below.</p>
+      </div>
+
+      <form id="sayForm" class="say" autocomplete="off">
+        <button id="micBtn" class="mic" type="button" title="Hold a conversation by voice" aria-pressed="false" disabled>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+          <span class="sr">Microphone</span>
+        </button>
+        <input id="sayInput" type="text" placeholder="Type what the caller says…" disabled>
+        <button id="sendBtn" type="submit" disabled>Send</button>
+      </form>
+
+      <div class="options">
+        <label><input id="voiceOn" type="checkbox" checked> Speak replies</label>
+        <label><input id="handsFree" type="checkbox" checked> Listen automatically after each reply</label>
+      </div>
+
+      <div class="try">
+        <h3>Things to try</h3>
+        <div id="chips" class="chips"></div>
+      </div>
+    </section>
+
+    <!-- Order book -->
+    <section class="board" aria-label="Order book">
+      <div class="board-head">
+        <h2>What the office sees</h2>
+        <span id="live" class="live" hidden>Live call</span>
+      </div>
+
+      <div class="meter" id="meter">
+        <div><b id="mMin">0:00</b><span>call length</span></div>
+        <div><b id="mLlm">–</b><span>AI model</span></div>
+        <div><b id="mVoice">–</b><span>phone + voice</span></div>
+        <div class="total"><b id="mTotal">–</b><span>this call</span></div>
+      </div>
+      <p class="fine" id="modelNote"></p>
+
+      <h3>Orders</h3>
+      <div id="orders" class="cards"></div>
+
+      <h3>Messages for the office</h3>
+      <div id="messages" class="cards small"><p class="none">None yet</p></div>
+
+      <details class="log" open>
+        <summary>What the AI did on this call</summary>
+        <ol id="toolLog"></ol>
+      </details>
+
+      <details class="log">
+        <summary>Price list (to check the AI's quotes against)</summary>
+        <table class="prices"><tbody id="prices"></tbody></table>
+        <p class="fine">Prices, sizes, the area covered and opening hours all come from the business profile file. Delivery surcharges, permits and extra items are added by the quote.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="foot">This page lets you talk to the assistant without a phone. Voice here uses your browser's speech features (best in Chrome or Edge); the real phone line uses Twilio. While demo data is on, the customers and their orders are made up.</footer>
+  <script src="app.js"></script>
+</body>
+</html>

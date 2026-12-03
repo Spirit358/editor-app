@@ -1,0 +1,110 @@
+{
+  "business_name": "Tidy Yard Skips",
+  "trade": "skip hire and rubbish clearance company",
+  "base": "Leeds, West Yorkshire",
+  "country": "GB",
+  "currency": "GBP",
+  "timezone": "Europe/London",
+  "voice_language": "en-GB",
+  "ref_prefix": "TY",
+
+  "words": {
+    "container": "skip",
+    "containers": "skips",
+    "hire": "hire",
+    "clearance": "rubbish clearance",
+    "postcode": "postcode",
+    "private_land": "your drive or other private land",
+    "road": "the road or pavement",
+    "emergency_number": "999",
+    "price_note": "Prices include VAT."
+  },
+
+  "service_area": {
+    "description": "Leeds, Bradford, Wakefield and the towns in between",
+    "postcode_prefixes": ["LS", "BD1", "BD2", "BD3", "BD4", "BD10", "BD11", "BD17", "BD18", "WF1", "WF2", "WF3", "WF10", "WF12", "WF17"],
+    "zones": [
+      { "name": "outer area delivery", "postcode_prefixes": ["LS21", "LS22", "LS23", "LS24", "LS29", "BD1", "BD2", "BD3", "BD4", "BD10", "BD11", "BD17", "BD18", "WF1", "WF2", "WF10", "WF12"], "surcharge": 20 }
+    ]
+  },
+
+  "office_hours": { "mon": "07:30-17:00", "tue": "07:30-17:00", "wed": "07:30-17:00", "thu": "07:30-17:00", "fri": "07:30-17:00", "sat": "08:00-12:00", "sun": null },
+  "delivery_days": ["mon", "tue", "wed", "thu", "fri", "sat"],
+  "closed_dates": ["2026-12-25", "2026-12-26", "2026-12-28", "2027-01-01"],
+  "same_day_cutoff": "10:00",
+  "daily_job_capacity": 14,
+  "slots": { "am": "between 8 and 12", "pm": "between 12 and 5", "any": "any time during the day" },
+
+  "containers": [
+    { "id": "2yd", "name": "2-yard mini skip", "holds": "about 20 to 25 bin bags", "good_for": "a small garden tidy or a bathroom strip-out", "price": 160, "hire_days": 14, "heavy_waste_ok": true, "on_road_ok": true },
+    { "id": "4yd", "name": "4-yard midi skip", "holds": "about 40 to 45 bin bags", "good_for": "a kitchen or bathroom refit, or a garden clear-out", "price": 220, "hire_days": 14, "heavy_waste_ok": true, "on_road_ok": true },
+    { "id": "6yd", "name": "6-yard builders skip", "holds": "about 60 to 65 bin bags", "good_for": "a house clear-out or a room renovation", "price": 270, "hire_days": 14, "heavy_waste_ok": true, "on_road_ok": true },
+    { "id": "8yd", "name": "8-yard builders skip", "holds": "about 80 to 85 bin bags", "good_for": "building work and big renovations. It is the largest size that can take soil and rubble", "price": 310, "hire_days": 14, "heavy_waste_ok": true, "on_road_ok": true },
+    { "id": "12yd", "name": "12-yard maxi skip", "holds": "about 120 bin bags", "good_for": "bulky light waste such as furniture, wood and packaging from a full house clearance", "price": 390, "hire_days": 14, "heavy_waste_ok": false, "on_road_ok": false }
+  ],
+  "extra_day_price": 5,
+  "heavy_waste_means": "soil, rubble, bricks, concrete, stone or tiles",
+
+  "road_permit": {
+    "mode": "we_arrange",
+    "price": 45,
+    "lead_working_days": 3,
+    "note": "A skip on the road or pavement needs a council permit. We arrange it, and lights and cones are included. The council takes about three working days."
+  },
+
+  "chargeable_items": [
+    { "id": "mattress", "name": "mattress", "price": 25 },
+    { "id": "fridge_freezer", "name": "fridge or freezer", "price": 45 },
+    { "id": "tyre", "name": "car tyre", "price": 10 },
+    { "id": "tv_monitor", "name": "TV or monitor", "price": 15 }
+  ],
+  "prohibited_items": ["asbestos", "gas bottles", "paint, oil, solvents and other liquids", "chemicals", "batteries", "clinical or medical waste", "plasterboard mixed in with other waste"],
+  "prohibited_advice": "Plasterboard can go in if it is kept separate in its own bag. For asbestos, the caller needs a licensed asbestos contractor or their council. Paint tins that are empty or fully dried out are fine.",
+
+  "clearance": {
+    "enabled": true,
+    "what_it_is": "Two of our team come with a van, load everything from wherever it is on the property, sweep up and take it away. No skip or permit needed.",
+    "loads": [
+      { "id": "single_item", "name": "single bulky item", "describes": "one sofa, bed or wardrobe", "price": 60 },
+      { "id": "quarter_load", "name": "quarter van load", "describes": "about 25 bin bags, or a three-piece suite", "price": 120 },
+      { "id": "half_load", "name": "half van load", "describes": "about 50 bin bags, or the contents of a garage or a small flat", "price": 200 },
+      { "id": "three_quarter_load", "name": "three-quarter van load", "describes": "about 75 bin bags, or a two-bedroom house of furniture", "price": 270 },
+      { "id": "full_load", "name": "full van load", "describes": "about 100 bin bags, or a full house clearance", "price": 340 }
+    ],
+    "price_note": "The price is an estimate from what the caller describes. The crew confirm the price when they see it, before they load anything."
+  },
+
+  "payment_methods": [
+    { "id": "card_on_delivery", "say": "card to the driver" },
+    { "id": "cash_on_delivery", "say": "cash to the driver" },
+    { "id": "payment_link", "say": "a secure payment link the office sends by text before delivery" }
+  ],
+
+  "facts": [
+    "A skip must be filled level with the top of its sides. An overfilled skip cannot legally be moved.",
+    "No fires in the skip.",
+    "The lorry needs about three metres of width to get onto a drive. We can put boards down to protect the surface if asked.",
+    "We are a registered waste carrier and recycle over ninety percent of what we collect.",
+    "Roll-on roll-off containers, regular trade waste collections and trade accounts are quoted by the office: take a message."
+  ],
+
+  "speech_hints": ["skip", "mini skip", "midi skip", "builders skip", "maxi skip", "hardcore", "rubble", "plasterboard", "Leeds", "Bradford", "Wakefield", "Headingley", "Horsforth", "Pudsey", "Morley", "Garforth", "Wetherby", "Otley", "Rothwell", "Roundhay", "Chapel Allerton"],
+
+  "demo": {
+    "callers": [
+      { "phone": "07700 900123", "name": "Sarah Whitaker", "address": "14 Stainbeck Lane, Chapel Allerton, Leeds", "postcode": "LS7 3QH", "scenario": "on_hire", "container_id": "6yd" },
+      { "phone": "07700 900456", "name": "Dev Patel", "address": "27 Cardigan Road, Headingley, Leeds", "postcode": "LS6 1LJ", "scenario": "delivery_booked", "container_id": "4yd" },
+      { "phone": "07700 900999", "name": "", "address": "", "postcode": "", "scenario": "new" }
+    ],
+    "things_to_try": [
+      { "caller": 2, "text": "How much is a skip? I'm ripping a kitchen out. I'm in LS8." },
+      { "caller": 2, "text": "I need a skip on the road outside my house for a load of soil and rubble" },
+      { "caller": 0, "text": "My skip's full, can you come and get it?" },
+      { "caller": 0, "text": "Can you swap my skip for an empty one?" },
+      { "caller": 1, "text": "When's my skip coming?" },
+      { "caller": 2, "text": "I've got an old sofa, two mattresses and a fridge to get rid of. Can you take them?" },
+      { "caller": 2, "text": "Can I put asbestos sheets in one of your skips?" },
+      { "caller": 2, "text": "I run a building firm and want to set up a trade account" }
+    ]
+  }
+}

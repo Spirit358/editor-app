@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orders and calls</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <div>
+        <h1>Orders and calls</h1>
+        <p class="sub"><span id="operator">…</span> · AI order line</p>
+      </div>
+    </div>
+    <nav class="toplinks">
+      <a href="/">Test console</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="statusbar" aria-label="System status">
+      <button id="aiSwitch" class="switch" type="button">AI answering: …</button>
+      <span id="chips" class="statusbar"></span>
+    </section>
+    <ul id="warnings" class="warnings"></ul>
+
+    <section>
+      <div class="filters">
+        <button type="button" data-days="1">Today</button>
+        <button type="button" data-days="7" aria-pressed="true">7 days</button>
+        <button type="button" data-days="30">30 days</button>
+        <span class="gap"></span>
+        <button type="button" data-channel="phone" aria-pressed="true">Phone calls</button>
+        <button type="button" data-channel="">Include test calls</button>
+      </div>
+      <div class="tiles" id="tiles" style="margin-top:12px"></div>
+    </section>
+
+    <section class="split even">
+      <div>
+        <h3 class="flush">Ring these people back</h3>
+        <div id="callbacks" class="cards small"></div>
+      </div>
+      <div>
+        <h3 class="flush">Given a price, did not book</h3>
+        <div id="chase" class="cards small"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="filters" style="margin-bottom:8px">
+        <h3 class="flush">Jobs coming up</h3>
+        <span class="gap"></span>
+        <a id="csv" href="/api/admin/orders.csv?days=30">Download orders (CSV, 30 days)</a>
+      </div>
+      <div id="jobs"></div>
+    </section>
+
+    <section>
+      <h3 class="flush">Out on site</h3>
+      <div class="scroll">
+        <table class="calls plain">
+          <thead><tr><th>Order</th><th>Size</th><th>Address</th><th>Customer</th><th>Delivered</th><th>Price covers until</th><th></th></tr></thead>
+          <tbody id="onsite"></tbody>
+        </table>
+      </div>
+      <p id="noOnsite" class="none" hidden>Nothing out on site.</p>
+    </section>
+
+    <section>
+      <h3 class="flush">Calls per day <span class="meta" style="font-weight:400">(green: dealt with by the AI)</span></h3>
+      <div class="days" id="days"></div>
+    </section>
+
+    <section class="split">
+      <div>
+        <h3 class="flush" style="margin-bottom:8px">Recent calls</h3>
+        <div class="scroll">
+          <table class="calls">
+            <thead><tr><th>Time</th><th>Caller</th><th>Line</th><th>Length</th><th>Result</th><th>Cost</th></tr></thead>
+            <tbody id="calls"></tbody>
+          </table>
+        </div>
+        <p id="noCalls" class="none" hidden>No calls yet.</p>
+      </div>
+      <aside class="detail" aria-label="Call transcript">
+        <h3 class="flush" id="detailTitle">Transcript</h3>
+        <p class="meta" id="detailMeta">Choose a call to read what was said and what the AI did.</p>
+        <div class="transcript" id="detail" hidden></div>
+      </aside>
+    </section>
+  </main>
+  <script src="admin.js"></script>
+</body>
+</html>
