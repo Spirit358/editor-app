@@ -20,6 +20,8 @@ One file describes each business: sizes, prices, area, hours, rules. Two example
 
 The business names, prices and customers in them are made up. See [docs/BUSINESS-PROFILE.md](docs/BUSINESS-PROFILE.md) to set up a real firm, and [docs/GO-LIVE.md](docs/GO-LIVE.md) to put it on a real phone number.
 
+What to charge for it: `pitch/pricing-survey.html` is the source of a pricing survey page (four questions for firm owners, and the price range their answers point to). It saves answers only when opened as a published Claude artifact.
+
 ## Try it on your computer
 
 You need [Node.js](https://nodejs.org) 22.13 or newer and an Anthropic API key from [console.anthropic.com](https://console.anthropic.com).

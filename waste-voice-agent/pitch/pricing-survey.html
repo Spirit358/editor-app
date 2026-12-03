@@ -1,0 +1,952 @@
+<title>Order Line Pricing</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f4ef;
+    --surface: #ffffff;
+    --ink: #191919;
+    --ink-2: #5d5a52;
+    --line: #e3e0d6;
+    --grid: #ecebe6;
+    --band: rgba(25, 25, 25, 0.06);
+    --accent: #1d5c47;
+    --accent-ink: #ffffff;
+    --wash: #eef3ef;
+    --warn-bg: #fff4d6;
+    --warn-ink: #5c4300;
+    --bad: #a32020;
+    --s1: #257de0;
+    --s2: #f47230;
+    --s3: #00b894;
+    --s4: #f2a600;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #101010;
+      --surface: #191919;
+      --ink: #efefef;
+      --ink-2: #a3a09a;
+      --line: #2e2e2c;
+      --grid: #262625;
+      --band: rgba(255, 255, 255, 0.07);
+      --accent: #6fcfae;
+      --accent-ink: #0c1f18;
+      --wash: #17231e;
+      --warn-bg: #33290d;
+      --warn-ink: #f3d98a;
+      --bad: #ff8a8a;
+      --s1: #338ced;
+      --s2: #e76624;
+      --s3: #00a888;
+      --s4: #d28e05;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #101010;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-2: #a3a09a;
+    --line: #2e2e2c;
+    --grid: #262625;
+    --band: rgba(255, 255, 255, 0.07);
+    --accent: #6fcfae;
+    --accent-ink: #0c1f18;
+    --wash: #17231e;
+    --warn-bg: #33290d;
+    --warn-ink: #f3d98a;
+    --bad: #ff8a8a;
+    --s1: #338ced;
+    --s2: #e76624;
+    --s3: #00a888;
+    --s4: #d28e05;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 28px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px));
+  }
+  h1 { font-size: clamp(1.6rem, 4.5vw, 2.3rem); line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.02em; text-wrap: balance; }
+  h2 { font-size: 1.2rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h3 { font-size: 1rem; margin: 0 0 4px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--ink-2); max-width: 62ch; }
+  .kicker { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); font-weight: 700; margin-bottom: 8px; }
+  .muted { color: var(--ink-2); }
+  .small { font-size: 0.875rem; }
+  a { color: var(--accent); }
+
+  header { margin-bottom: 20px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 16px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .seg button { border: 0; background: transparent; color: var(--ink); font: inherit; padding: 8px 14px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .seg button:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  section { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-top: 16px; }
+  @media (max-width: 520px) { section { padding: 16px; } }
+
+  .flag { display: none; background: var(--warn-bg); color: var(--warn-ink); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.925rem; }
+  .flag.on { display: block; }
+  .headline { font-size: clamp(1.15rem, 3vw, 1.45rem); line-height: 1.3; font-weight: 650; margin: 0 0 4px; text-wrap: balance; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+  @media (max-width: 760px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+  .tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-width: 0; }
+  .tile .n { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: var(--surface); font-size: 0.75rem; font-weight: 700; align-items: center; justify-content: center; }
+  .tile .v { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; margin-top: 6px; }
+  .tile .t { font-weight: 600; font-size: 0.925rem; }
+  .tile .d { color: var(--ink-2); font-size: 0.825rem; margin-top: 4px; }
+
+  .charthead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 22px 0 8px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85rem; color: var(--ink); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .key { display: inline-block; width: 16px; height: 0; border-top: 3px solid; border-radius: 2px; }
+  .btn { font: inherit; font-size: 0.9rem; padding: 7px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .btn.quiet { border-color: transparent; color: var(--ink-2); padding: 4px 8px; }
+  .btn[disabled] { opacity: 0.5; cursor: default; }
+
+  .chartbox { position: relative; }
+  .chartbox svg { display: block; width: 100%; touch-action: pan-y; }
+  .chartbox text { font: 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--ink-2); }
+  .chartbox text.lab { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .chartbox text.num { fill: var(--ink); font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+  .tip { position: absolute; top: 8px; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 0.825rem; box-shadow: 0 4px 16px rgba(0,0,0,0.12); min-width: 170px; display: none; z-index: 2; }
+  .tip b { font-variant-numeric: tabular-nums; }
+  .tip .row { display: flex; align-items: center; gap: 6px; }
+  .tip .row b { min-width: 3.2em; text-align: right; }
+  .tip .hd { font-weight: 700; margin-bottom: 4px; }
+  .empty { border: 1px dashed var(--line); border-radius: 12px; padding: 28px 16px; text-align: center; color: var(--ink-2); }
+
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.925rem; }
+  th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  th { font-weight: 600; color: var(--ink-2); font-size: 0.8rem; }
+  th:first-child, td:first-child { text-align: left; }
+  td.who { white-space: normal; min-width: 9em; }
+  .tag { display: inline-block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 1px 6px; margin-left: 6px; }
+
+  form.add { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr) auto; gap: 10px; align-items: end; margin-top: 16px; }
+  @media (max-width: 820px) { form.add { grid-template-columns: 1fr 1fr; } form.add .wide { grid-column: 1 / -1; } }
+  label { display: block; font-size: 0.8rem; color: var(--ink-2); font-weight: 600; }
+  input[type="text"], input[type="number"], textarea {
+    width: 100%; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; margin-top: 4px;
+  }
+  textarea { min-height: 110px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.875rem; }
+  .note { min-height: 1.4em; font-size: 0.875rem; margin-top: 8px; }
+  .note.bad { color: var(--bad); }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 0.925rem; }
+
+  ol.qs { margin: 12px 0 0; padding: 0; list-style: none; counter-reset: q; display: grid; gap: 10px; }
+  ol.qs li { counter-increment: q; border-left: 3px solid var(--accent); background: var(--wash); border-radius: 0 10px 10px 0; padding: 10px 14px; }
+  ol.qs li::before { content: "Question " counter(q); display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+  blockquote { margin: 12px 0 0; padding: 12px 14px; background: var(--wash); border-radius: 10px; }
+  ul.tips { margin: 12px 0 0; padding-left: 1.1em; }
+  ul.tips li { margin-bottom: 6px; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+  .inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 12px; }
+  @media (max-width: 520px) { .inputs { grid-template-columns: 1fr; } }
+  dl.sum { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; }
+  dl.sum dt { color: var(--ink-2); }
+  dl.sum dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+  ul.plain { margin: 8px 0 0; padding-left: 1.1em; }
+  ul.plain li { margin-bottom: 6px; }
+  footer { margin-top: 20px; color: var(--ink-2); font-size: 0.85rem; }
+  footer ul { padding-left: 1.1em; margin: 6px 0 0; }
+  footer a { overflow-wrap: anywhere; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="kicker">AI order line · pricing survey</div>
+    <h1>What will a skip or dumpster firm pay each month?</h1>
+    <p class="lead">Ask firm owners four short questions, type their answers in below, and this page works out the price range they will accept. The method is called the Van Westendorp price sensitivity meter.</p>
+    <div class="bar">
+      <div class="seg" role="group" aria-label="Market">
+        <button type="button" id="mGB" aria-pressed="true">UK firms (£)</button>
+        <button type="button" id="mUS" aria-pressed="false">US firms ($)</button>
+      </div>
+      <span class="muted small" id="count"></span>
+    </div>
+  </header>
+
+  <section aria-labelledby="hRes">
+    <div class="flag" id="flag"></div>
+    <h2 id="hRes">The price range so far</h2>
+    <p class="headline" id="headline">Loading saved answers…</p>
+    <p class="muted small" id="subline"></p>
+    <div class="tiles" id="tiles"></div>
+
+    <div id="chartArea">
+      <div class="charthead">
+        <div class="legend" id="legend" aria-hidden="true"></div>
+        <button type="button" class="btn" id="viewBtn" aria-pressed="false">Show as table</button>
+      </div>
+      <div class="chartbox" id="chartbox"></div>
+      <div class="scroll" id="curveTable" hidden></div>
+      <p class="muted small" id="chartNote" style="margin-top:8px">Each line shows the share of owners who would say that about a given monthly price. The shaded band is the range most owners accept. The numbered dots match the four boxes above. <span id="chartTrim" hidden>A few very high answers run off the right-hand edge. The table shows the full range.</span></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="hAns">
+    <h2 id="hAns">Owners' answers</h2>
+    <p class="muted small">One row per owner. Use a nickname or the firm's initials, not a full name. Keep UK and US firms in their own lists: switch at the top of the page.</p>
+    <div class="scroll" id="rowsBox"></div>
+
+    <div id="writeArea">
+      <form class="add" id="addForm" novalidate>
+        <div class="wide"><label for="fWho">Who (nickname)</label><input type="text" id="fWho" maxlength="40" autocomplete="off" placeholder="e.g. Skip firm, Morley"></div>
+        <div><label for="fBg">Q1 Bargain</label><input type="number" id="fBg" min="1" step="1" inputmode="decimal"></div>
+        <div><label for="fEx">Q2 Getting expensive</label><input type="number" id="fEx" min="1" step="1" inputmode="decimal"></div>
+        <div><label for="fTe">Q3 Too expensive</label><input type="number" id="fTe" min="1" step="1" inputmode="decimal"></div>
+        <div><label for="fTc">Q4 Too cheap</label><input type="number" id="fTc" min="1" step="1" inputmode="decimal"></div>
+        <div class="wide"><button type="submit" class="btn primary" id="addBtn">Add answer</button></div>
+      </form>
+      <div class="note" id="note" role="status"></div>
+
+      <details>
+        <summary>Paste several answers at once</summary>
+        <p class="muted small" style="margin-top:8px">One owner per line: nickname, too cheap, bargain, getting expensive, too expensive. Commas or tabs both work, so you can paste straight from a spreadsheet.</p>
+        <label for="paste">Answers</label>
+        <textarea id="paste" spellcheck="false" placeholder="Morley skips, 50, 100, 180, 250"></textarea>
+        <div style="margin-top:8px"><button type="button" class="btn" id="pasteBtn">Add these</button></div>
+        <div class="note" id="pasteNote" role="status"></div>
+      </details>
+    </div>
+  </section>
+
+  <section aria-labelledby="hAsk">
+    <h2 id="hAsk">What to ask</h2>
+    <p class="muted small">Show the owner the demo first, so they know what they are putting a price on. Then describe the offer in one breath:</p>
+    <blockquote id="offer"></blockquote>
+    <ol class="qs">
+      <li>At what monthly price would you call this a bargain, a great buy for the money?</li>
+      <li>At what monthly price would it start to feel expensive, so you would have to think about it, but you would still consider it?</li>
+      <li>At what monthly price is it too expensive, so you would not consider it at all?</li>
+      <li>At what monthly price is it so cheap you would doubt it could be any good?</li>
+    </ol>
+    <ul class="tips small">
+      <li><strong>Never name a price first.</strong> Any figure you mention becomes their answer.</li>
+      <li><strong>Ask the person who pays the bills.</strong> An office worker's guess is not the owner's.</li>
+      <li><strong>Write down what they say,</strong> even if it seems low. If the four numbers do not go up in order, ask again rather than fixing it yourself.</li>
+      <li><strong>Aim for 15 to 30 owners per country.</strong> Under 15, treat the result as a hint.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="hCmp">
+    <h2 id="hCmp">Does that price leave you a margin?</h2>
+    <div class="two">
+      <div>
+        <p class="muted small">What one customer costs you to run each month. Change the figures to match your own bills.</p>
+        <div class="inputs">
+          <div><label for="cCalls">Calls a month</label><input type="number" id="cCalls" min="0" step="10" inputmode="numeric"></div>
+          <div><label for="cPer" id="cPerLab">Cost per call</label><input type="number" id="cPer" min="0" step="0.01" inputmode="decimal"></div>
+          <div><label for="cFix" id="cFixLab">Other monthly costs</label><input type="number" id="cFix" min="0" step="1" inputmode="decimal"></div>
+        </div>
+        <dl class="sum" id="costSum"></dl>
+        <p class="muted small" style="margin-top:10px">Cost per call assumes about three and a half minutes on the phone line plus the AI model. Other costs are the phone number and hosting.</p>
+      </div>
+      <div>
+        <h3>What firms can already buy</h3>
+        <ul class="plain small" id="rivals"></ul>
+        <h3 style="margin-top:14px">My starting guess</h3>
+        <p class="small" id="guess"></p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="hLim">
+    <h2 id="hLim">What this method cannot tell you</h2>
+    <ul class="plain small">
+      <li><strong>What people say is not what they pay.</strong> Stated prices usually run higher than real ones. Treat the range as a ceiling to test, then offer a real price to five firms and count who signs.</li>
+      <li><strong>It ignores rivals.</strong> An owner who has already seen a cheap AI receptionist will answer differently from one who has not. Note which is which.</li>
+      <li><strong>It does not say how many will buy.</strong> It finds the price with least resistance, not the price that earns the most.</li>
+      <li><strong>It prices one plan.</strong> If you offer tiers by call volume, run it once per tier.</li>
+      <li><strong>The four points.</strong> This page uses the common convention: lowest price is where "too cheap" crosses "getting expensive", highest is where "too expensive" crosses "bargain". Some textbooks draw these slightly differently, which moves the two ends a little.</li>
+    </ul>
+  </section>
+
+  <footer>
+    Competitor prices were found online in December 2026 and change often. Check them before quoting.
+    <ul>
+      <li><a href="https://en.wikipedia.org/wiki/Van_Westendorp%27s_Price_Sensitivity_Meter" target="_blank" rel="noopener">Van Westendorp's Price Sensitivity Meter (Wikipedia)</a></li>
+      <li><a href="https://www.surveymonkey.com/learn/market-research/van-westendorp-price-sensitivity-meter/" target="_blank" rel="noopener">Van Westendorp guide (SurveyMonkey)</a></li>
+      <li><a href="https://londonlovesbusiness.com/five-best-ai-answering-services-for-small-businesses-in-the-uk-2026/" target="_blank" rel="noopener">AI answering services in the UK, 2026 (London Loves Business)</a></li>
+      <li><a href="https://www.connect-communications.co.uk/cost-calculator/call-answering-service-costs/" target="_blank" rel="noopener">Call answering service costs (Connect Communications)</a></li>
+      <li><a href="https://moneypenny.com/uk/small-business-answering-services" target="_blank" rel="noopener">Small business answering services (Moneypenny)</a></li>
+      <li><a href="https://ainora.lt/blog/ai-receptionist-cost-uk-2026" target="_blank" rel="noopener">AI receptionist cost in the UK, 2026 (Ainora)</a></li>
+      <li><a href="https://www.myaifrontdesk.com/blogs/understanding-ai-receptionist-costs-a-2025-pricing-guide-5b37c" target="_blank" rel="noopener">AI receptionist costs (My AI Front Desk)</a></li>
+    </ul>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SERIES = [
+    { key: "tc", name: "Too cheap", color: "var(--s1)" },
+    { key: "bg", name: "Bargain", color: "var(--s2)" },
+    { key: "ex", name: "Getting expensive", color: "var(--s3)" },
+    { key: "te", name: "Too expensive", color: "var(--s4)" }
+  ];
+  var MARKETS = {
+    GB: {
+      cur: "£", calls: 300, per: 0.25, fix: 10,
+      offer: "“A phone assistant that answers the calls you miss and the ones that come in after you have shut. It gives your prices, takes the booking, arranges collections and texts you every order. Up to about 300 calls a month, paid monthly, cancel any time.”",
+      rivals: [
+        "AI phone receptionists: roughly £40 to £250 a month. Some charge a small fee plus about 85p a call instead.",
+        "People answering for you (a shared call-answering service): roughly £150 to £400 a month.",
+        "None of the ones found take a skip order start to finish. That is your difference."
+      ],
+      guess: "Before any survey, I would expect UK owners to call it a bargain around £100, start to wince around £200 and refuse around £300, which points to a list price near £149 a month. That is a guess from rivals' prices and your costs, not a finding. The survey is there to replace it."
+    },
+    US: {
+      cur: "$", calls: 300, per: 0.30, fix: 12,
+      offer: "“A phone assistant that answers the calls you miss and the ones that come in after you close. It gives your prices, takes the order, schedules pickups and texts you every order. Up to about 300 calls a month, billed monthly, cancel any time.”",
+      rivals: [
+        "AI phone receptionists: roughly $50 to $300 a month, often with a set-up fee on top (from about $99 into the thousands).",
+        "No dumpster-specific AI answering price was found, so there is no direct rival price to anchor on.",
+        "None of the ones found take a dumpster order start to finish. That is your difference."
+      ],
+      guess: "Before any survey, I would expect US owners to call it a bargain around $150, start to wince around $300 and refuse around $450, which points to a list price near $249 a month. That is a guess from rivals' prices and your costs, not a finding. The survey is there to replace it."
+    }
+  };
+  var POINTS = [
+    { id: "pmc", t: "Lowest sensible price", d: "Below this, more owners doubt the quality than find it expensive." },
+    { id: "opp", t: "Least-resistance price", d: "Fewest owners rule it out as too cheap or too expensive." },
+    { id: "ipp", t: "Feels-normal price", d: "As many call it a bargain as call it expensive." },
+    { id: "pme", t: "Highest sensible price", d: "Above this, more owners refuse it than call it a bargain." }
+  ];
+  var MIN_SOLID = 15;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* not kept */ } }
+  };
+
+  var state = {
+    market: store.get("psm.market") === "US" ? "US" : "GB",
+    rows: [],
+    status: "loading",   // loading | ready | late | nodb | error
+    canWrite: true,
+    view: "chart",
+    hover: null
+  };
+  var db = null, col = null, loadTimer = null, chain = Promise.resolve();
+
+  function el(tag, props, kids) {
+    var n = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      if (k === "text") n.textContent = props[k];
+      else if (k === "class") n.className = props[k];
+      else n.setAttribute(k, props[k]);
+    });
+    (kids || []).forEach(function (c) { n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function sv(tag, attrs) {
+    var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    return n;
+  }
+  function M() { return MARKETS[state.market]; }
+  function money(n) { return M().cur + Math.round(n).toLocaleString("en-GB"); }
+  function money2(n) { return M().cur + (Math.round(n * 100) / 100).toFixed(2); }
+  function pct(v) { return Math.round(v * 100) + "%"; }
+
+  /* ---------- the sums ---------- */
+
+  function activeRows() {
+    var mine = state.rows.filter(function (r) { return r.market === state.market; });
+    var real = mine.filter(function (r) { return !r.sample; });
+    if (real.length) return { rows: real, example: false, spare: mine.length - real.length, all: mine };
+    return { rows: mine, example: mine.length > 0, spare: 0, all: mine };
+  }
+
+  function curvePoints(rows) {
+    var n = rows.length, seen = {}, xs = [];
+    rows.forEach(function (r) {
+      [r.tc, r.bg, r.ex, r.te].forEach(function (v) { if (!seen[v]) { seen[v] = 1; xs.push(v); } });
+    });
+    xs.sort(function (a, b) { return a - b; });
+    return xs.map(function (p) {
+      var c = { p: p, tc: 0, bg: 0, ex: 0, te: 0 };
+      rows.forEach(function (r) {
+        if (r.tc >= p) c.tc++;
+        if (r.bg >= p) c.bg++;
+        if (r.ex <= p) c.ex++;
+        if (r.te <= p) c.te++;
+      });
+      c.tc /= n; c.bg /= n; c.ex /= n; c.te /= n;
+      return c;
+    });
+  }
+
+  // First price where the rising line meets or passes the falling one.
+  // If both lines sit at the same level for a stretch (no owner's answers
+  // overlap there), the crossing is the middle of that stretch.
+  function crossing(pts, falling, rising) {
+    for (var i = 0; i < pts.length; i++) {
+      var d = pts[i][falling] - pts[i][rising];
+      if (d < 0) {
+        if (i === 0) return pts[0].p;
+        var d0 = pts[i - 1][falling] - pts[i - 1][rising];
+        return pts[i - 1].p + d0 / (d0 - d) * (pts[i].p - pts[i - 1].p);
+      }
+      if (d === 0) {
+        var j = i;
+        while (j + 1 < pts.length && pts[j + 1][falling] - pts[j + 1][rising] === 0) j++;
+        return (pts[i].p + pts[j].p) / 2;
+      }
+    }
+    return null;
+  }
+
+  function valueAt(pts, key, price) {
+    if (price <= pts[0].p) return pts[0][key];
+    var last = pts[pts.length - 1];
+    if (price >= last.p) return last[key];
+    for (var i = 1; i < pts.length; i++) {
+      if (price <= pts[i].p) {
+        var a = pts[i - 1], b = pts[i];
+        return a[key] + (b[key] - a[key]) * (price - a.p) / (b.p - a.p);
+      }
+    }
+    return last[key];
+  }
+
+  function analyse(rows) {
+    if (!rows.length) return null;
+    var pts = curvePoints(rows);
+    var res = {
+      pts: pts,
+      pmc: crossing(pts, "tc", "ex"),
+      opp: crossing(pts, "tc", "te"),
+      ipp: crossing(pts, "bg", "ex"),
+      pme: crossing(pts, "bg", "te")
+    };
+    res.ok = ["pmc", "opp", "ipp", "pme"].every(function (k) { return res[k] !== null; });
+    return res;
+  }
+
+  /* ---------- results ---------- */
+
+  function renderResults() {
+    var a = activeRows(), res = analyse(a.rows), flag = $("flag");
+    var n = a.rows.length;
+
+    $("count").textContent =
+      state.status === "loading" ? "" :
+      a.example ? "No real answers yet for this market" :
+      n === 1 ? "1 answer" : n + " answers";
+
+    flag.className = "flag";
+    flag.textContent = "";
+    if (state.status === "nodb") {
+      flag.className = "flag on";
+      flag.textContent = "Saved answers are not available in this view. Open the page signed in to Claude to see and add them.";
+    } else if (state.status === "late") {
+      flag.className = "flag on";
+      flag.textContent = "Saved answers cannot be reached yet. Still trying. Anything shown may be out of date.";
+    } else if (state.status === "error") {
+      flag.className = "flag on";
+      flag.textContent = "Saved answers could not be loaded. Close the page and open it again.";
+    } else if (a.example) {
+      flag.className = "flag on";
+      flag.appendChild(el("strong", { text: "Made-up example. " }));
+      flag.appendChild(document.createTextNode("These " + n + " answers were invented to show how the page works. They are not survey results. They disappear from the sums as soon as you add one real answer."));
+    } else if (n && n < MIN_SOLID) {
+      flag.className = "flag on";
+      flag.textContent = "Only " + n + (n === 1 ? " answer" : " answers") + " so far. Treat this as a hint until you have at least " + MIN_SOLID + ".";
+    }
+
+    var tiles = $("tiles");
+    tiles.textContent = "";
+    $("chartArea").hidden = !res;
+
+    if (state.status === "loading") {
+      $("headline").textContent = "Loading saved answers…";
+      $("subline").textContent = "";
+      return res;
+    }
+    if (!res) {
+      $("headline").textContent = "No answers yet for " + (state.market === "GB" ? "UK" : "US") + " firms.";
+      $("subline").textContent = "Ask the four questions further down, then add each owner's answers. The range appears from the first answer and firms up with every one you add.";
+      return res;
+    }
+
+    var lo = Math.min(res.opp, res.ipp), hi = Math.max(res.opp, res.ipp);
+    $("headline").textContent = (a.example ? "In this example, owners" : "Owners") + " accept about " + money(res.pmc) + " to " + money(res.pme) + " a month.";
+    $("subline").textContent = Math.round(lo) === Math.round(hi)
+      ? "The safest list price is about " + money(lo) + " a month."
+      : "The safest list price sits between " + money(lo) + " and " + money(hi) + " a month.";
+
+    POINTS.forEach(function (p, i) {
+      tiles.appendChild(el("div", { class: "tile" }, [
+        el("span", { class: "n", text: String(i + 1), "aria-hidden": "true" }),
+        el("div", { class: "v", text: money(res[p.id]) }),
+        el("div", { class: "t", text: p.t }),
+        el("div", { class: "d", text: p.d })
+      ]));
+    });
+    return res;
+  }
+
+  /* ---------- chart ---------- */
+
+  function niceStep(span, target) {
+    var raw = span / target, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+  }
+
+  function xAtLevel(pts, key, level) {
+    for (var i = 1; i < pts.length; i++) {
+      var a = pts[i - 1][key], b = pts[i][key];
+      if ((a - level) * (b - level) <= 0 && a !== b) {
+        return pts[i - 1].p + (pts[i].p - pts[i - 1].p) * (level - a) / (b - a);
+      }
+    }
+    return null;
+  }
+
+  function renderChart(res) {
+    var box = $("chartbox");
+    box.textContent = "";
+    var legend = $("legend");
+    legend.textContent = "";
+    if (!res) return;
+
+    SERIES.forEach(function (s) {
+      var k = el("span", { class: "key" });
+      k.style.borderTopColor = s.color;
+      legend.appendChild(el("span", null, [k, s.name]));
+    });
+
+    var W = Math.max(280, box.clientWidth || 600), H = W < 520 ? 270 : 340;
+    var m = { l: 42, r: 14, t: 18, b: 34 };
+    var pts = res.pts, loP = pts[0].p, hiP = pts[pts.length - 1].p;
+    // A few very high answers would squash the part that matters, so the
+    // chart stops where nine in ten owners already say "too expensive".
+    var q90 = xAtLevel(pts, "te", 0.9), endP = hiP;
+    if (q90 !== null && res.ok) endP = Math.min(hiP, Math.max(q90, res.pme * 1.3));
+    var trimmed = endP < hiP;
+    var pad = (endP - loP) * 0.14 || loP * 0.2 || 10;
+    var x0 = Math.max(0, loP - pad), x1 = trimmed ? endP : hiP + pad;
+    $("chartTrim").hidden = !trimmed;
+    var X = function (p) { return m.l + (p - x0) / (x1 - x0) * (W - m.l - m.r); };
+    var Y = function (v) { return m.t + (1 - v) * (H - m.t - m.b); };
+
+    var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, height: H, tabindex: "0", role: "img" });
+    svg.setAttribute("aria-label", "Line chart of the four answers by monthly price. Owners accept about " +
+      money(res.pmc) + " to " + money(res.pme) + ". Use the left and right arrow keys to read values, or switch to the table.");
+
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (v) {
+      svg.appendChild(sv("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: "var(--grid)", "stroke-width": 1 }));
+      var t = sv("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end" });
+      t.textContent = Math.round(v * 100) + "%";
+      svg.appendChild(t);
+    });
+    var step = niceStep(x1 - x0, W < 520 ? 4 : 7);
+    for (var tv = Math.ceil(x0 / step) * step; tv <= x1 + 1e-9; tv += step) {
+      var tx = sv("text", { x: X(tv), y: H - m.b + 18, "text-anchor": "middle" });
+      tx.textContent = money(tv);
+      svg.appendChild(tx);
+    }
+    var cap = sv("text", { x: W - m.r, y: H - 2, "text-anchor": "end" });
+    cap.textContent = "Price per month";
+    svg.appendChild(cap);
+
+    if (res.ok && res.pme > res.pmc) {
+      svg.appendChild(sv("rect", { x: X(res.pmc), y: m.t, width: X(res.pme) - X(res.pmc), height: H - m.t - m.b, fill: "var(--band)" }));
+    }
+
+    var clip = sv("clipPath", { id: "plotClip" });
+    clip.appendChild(sv("rect", { x: m.l, y: 0, width: W - m.l - m.r, height: H }));
+    svg.appendChild(clip);
+    var lines = sv("g", { "clip-path": "url(#plotClip)" });
+    svg.appendChild(lines);
+    SERIES.forEach(function (s) {
+      var d = "M" + X(x0) + " " + Y(pts[0][s.key]);
+      pts.forEach(function (p) { d += " L" + X(p.p).toFixed(1) + " " + Y(p[s.key]).toFixed(1); });
+      d += " L" + X(x1) + " " + Y(pts[pts.length - 1][s.key]);
+      lines.appendChild(sv("path", { d: d, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    });
+
+    if (W >= 560) {
+      [["tc", 0.6, "end"], ["bg", 0.86, "start"], ["ex", 0.72, "end"], ["te", 0.55, "start"]].forEach(function (L) {
+        var s = SERIES.filter(function (q) { return q.key === L[0]; })[0];
+        var px = xAtLevel(pts, L[0], L[1]);
+        if (px === null) return;
+        var w = s.name.length * 7 + 10, x = X(px) + (L[2] === "end" ? -9 : 9), anchor = L[2];
+        if (anchor === "end" && x - w < m.l) return;
+        if (anchor === "start" && x + w > W - m.r) return;
+        var t = sv("text", { x: x, y: Y(L[1]) + 4, "text-anchor": anchor, class: "lab" });
+        t.textContent = s.name;
+        svg.appendChild(t);
+      });
+    }
+
+    if (res.ok) {
+      var marks = [
+        { id: "pmc", v: valueAt(pts, "tc", res.pmc) },
+        { id: "opp", v: valueAt(pts, "tc", res.opp) },
+        { id: "ipp", v: valueAt(pts, "bg", res.ipp) },
+        { id: "pme", v: valueAt(pts, "bg", res.pme) }
+      ];
+      marks.forEach(function (mk, i) {
+        var cx = X(res[mk.id]), cy = Y(mk.v);
+        svg.appendChild(sv("circle", { cx: cx, cy: cy, r: 5, fill: "var(--ink)", stroke: "var(--surface)", "stroke-width": 2 }));
+        var up = i === 1 || i === 3;
+        var t = sv("text", { x: cx, y: up ? cy + 20 : cy - 10, "text-anchor": "middle", class: "num" });
+        t.textContent = String(i + 1);
+        svg.appendChild(t);
+      });
+    }
+
+    var cross = sv("line", { y1: m.t, y2: H - m.b, stroke: "var(--ink-2)", "stroke-width": 1, visibility: "hidden" });
+    svg.appendChild(cross);
+    var tip = el("div", { class: "tip" });
+    var snap = (endP - loP) > 60 ? 5 : 1;
+
+    function show(price) {
+      price = Math.min(endP, Math.max(loP, Math.round(price / snap) * snap));
+      state.hover = price;
+      cross.setAttribute("x1", X(price)); cross.setAttribute("x2", X(price));
+      cross.setAttribute("visibility", "visible");
+      tip.textContent = "";
+      tip.appendChild(el("div", { class: "hd", text: "At " + money(price) + " a month" }));
+      SERIES.forEach(function (s) {
+        var k = el("span", { class: "key" });
+        k.style.borderTopColor = s.color;
+        tip.appendChild(el("div", { class: "row" }, [k, el("b", { text: pct(valueAt(pts, s.key, price)) }), el("span", { class: "muted", text: s.name })]));
+      });
+      tip.style.display = "block";
+      var px = X(price) / W * box.clientWidth, tw = tip.offsetWidth;
+      var left = px + 14;
+      if (left + tw > box.clientWidth) left = px - tw - 14;
+      tip.style.left = Math.max(0, left) + "px";
+    }
+    function hide() { cross.setAttribute("visibility", "hidden"); tip.style.display = "none"; state.hover = null; }
+
+    svg.addEventListener("pointermove", function (e) {
+      var r = svg.getBoundingClientRect();
+      var sx = (e.clientX - r.left) / r.width * W;
+      show(x0 + (sx - m.l) / (W - m.l - m.r) * (x1 - x0));
+    });
+    svg.addEventListener("pointerleave", hide);
+    svg.addEventListener("focus", function () { if (state.hover === null) show((res.opp + res.ipp) / 2 || (loP + endP) / 2); });
+    svg.addEventListener("blur", hide);
+    svg.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      var big = Math.max(snap, Math.round((endP - loP) / 40 / snap) * snap);
+      show((state.hover === null ? (loP + endP) / 2 : state.hover) + (e.key === "ArrowRight" ? big : -big));
+    });
+
+    box.appendChild(svg);
+    box.appendChild(tip);
+  }
+
+  function renderCurveTable(res) {
+    var box = $("curveTable");
+    box.textContent = "";
+    if (!res) return;
+    var pts = res.pts, loP = pts[0].p, hiP = pts[pts.length - 1].p;
+    var prices = {}, i;
+    for (i = 0; i <= 8; i++) prices[Math.round(loP + (hiP - loP) * i / 8)] = 1;
+    if (res.ok) ["pmc", "opp", "ipp", "pme"].forEach(function (k) { prices[Math.round(res[k])] = 1; });
+    var list = Object.keys(prices).map(Number).sort(function (a, b) { return a - b; });
+    var head = el("tr", null, [el("th", { text: "Price per month", scope: "col" })]);
+    SERIES.forEach(function (s) { head.appendChild(el("th", { text: s.name, scope: "col" })); });
+    var body = el("tbody");
+    list.forEach(function (p) {
+      var tr = el("tr", null, [el("td", { text: money(p) })]);
+      SERIES.forEach(function (s) { tr.appendChild(el("td", { text: pct(valueAt(pts, s.key, p)) })); });
+      body.appendChild(tr);
+    });
+    box.appendChild(el("table", null, [el("thead", null, [head]), body]));
+  }
+
+  /* ---------- answers table ---------- */
+
+  function renderRows() {
+    var a = activeRows(), box = $("rowsBox");
+    box.textContent = "";
+    if (!a.all.length) {
+      box.appendChild(el("div", { class: "empty", text: state.status === "loading" ? "Loading…" : "No answers recorded for this market yet." }));
+      return;
+    }
+    var head = el("tr", null, ["Who", "Too cheap", "Bargain", "Getting expensive", "Too expensive", ""].map(function (h) {
+      return el("th", { text: h, scope: "col" });
+    }));
+    var body = el("tbody");
+    a.all.slice().sort(function (x, y) { return (x.at || 0) - (y.at || 0); }).forEach(function (r) {
+      var who = el("td", { class: "who", text: r.who || "(no name)" });
+      if (r.sample) who.appendChild(el("span", { class: "tag", text: "Made up" }));
+      var tr = el("tr", null, [who,
+        el("td", { text: money(r.tc) }), el("td", { text: money(r.bg) }),
+        el("td", { text: money(r.ex) }), el("td", { text: money(r.te) })]);
+      var act = el("td");
+      if (state.canWrite && db) {
+        var b = el("button", { type: "button", class: "btn quiet", text: "Remove" });
+        b.setAttribute("aria-label", "Remove " + (r.who || "this answer"));
+        b.addEventListener("click", function () {
+          if (b.dataset.armed) { b.disabled = true; removeRows([r.id]); return; }
+          b.dataset.armed = "1"; b.textContent = "Sure?";
+          setTimeout(function () { if (b.isConnected && !b.disabled) { delete b.dataset.armed; b.textContent = "Remove"; } }, 3500);
+        });
+        act.appendChild(b);
+      }
+      tr.appendChild(act);
+      body.appendChild(tr);
+    });
+    box.appendChild(el("table", null, [el("thead", null, [head]), body]));
+
+    var samples = a.all.filter(function (r) { return r.sample; });
+    if (samples.length && state.canWrite && db) {
+      var rm = el("button", { type: "button", class: "btn", text: "Remove the " + samples.length + " made-up answers" });
+      rm.style.marginTop = "12px";
+      rm.addEventListener("click", function () {
+        if (rm.dataset.armed) { rm.disabled = true; removeRows(samples.map(function (r) { return r.id; })); return; }
+        rm.dataset.armed = "1"; rm.textContent = "Remove them for good?";
+      });
+      box.appendChild(rm);
+    }
+  }
+
+  /* ---------- cost and rivals ---------- */
+
+  function costInputs() {
+    var m = M(), k = "psm.cost." + state.market, saved = null;
+    try { saved = JSON.parse(store.get(k) || "null"); } catch (e) { saved = null; }
+    $("cCalls").value = saved && saved.calls >= 0 ? saved.calls : m.calls;
+    $("cPer").value = saved && saved.per >= 0 ? saved.per : m.per;
+    $("cFix").value = saved && saved.fix >= 0 ? saved.fix : m.fix;
+    $("cPerLab").textContent = "Cost per call (" + m.cur + ")";
+    $("cFixLab").textContent = "Other monthly costs (" + m.cur + ")";
+  }
+
+  function renderCost(res) {
+    var calls = Math.max(0, parseFloat($("cCalls").value) || 0);
+    var per = Math.max(0, parseFloat($("cPer").value) || 0);
+    var fix = Math.max(0, parseFloat($("cFix").value) || 0);
+    var cost = calls * per + fix, dl = $("costSum");
+    dl.textContent = "";
+    function line(k, v) { dl.appendChild(el("dt", { text: k })); dl.appendChild(el("dd", { text: v })); }
+    line("Running cost per customer", money2(cost) + " a month");
+    if (res && res.ok) {
+      [["opp", "Left over at the least-resistance price"], ["ipp", "Left over at the feels-normal price"], ["pmc", "Left over at the lowest sensible price"]].forEach(function (p) {
+        var price = res[p[0]], left = price - cost;
+        line(p[1] + " (" + money(price) + ")", money(left) + (price > 0 ? " · " + Math.round(left / price * 100) + "%" : ""));
+      });
+    } else {
+      line("Left over", "Needs answers first");
+    }
+  }
+
+  function renderStatic() {
+    var m = M();
+    $("offer").textContent = m.offer;
+    $("guess").textContent = m.guess;
+    var ul = $("rivals");
+    ul.textContent = "";
+    m.rivals.forEach(function (t) { ul.appendChild(el("li", { text: t })); });
+    $("mGB").setAttribute("aria-pressed", String(state.market === "GB"));
+    $("mUS").setAttribute("aria-pressed", String(state.market === "US"));
+    ["fBg", "fEx", "fTe", "fTc"].forEach(function (id) { $(id).placeholder = m.cur; });
+  }
+
+  var lastRes = null;
+  function render() {
+    lastRes = renderResults();
+    var showTable = state.view === "table";
+    $("chartbox").hidden = showTable;
+    $("curveTable").hidden = !showTable;
+    $("chartNote").hidden = showTable;
+    $("legend").style.visibility = showTable ? "hidden" : "visible";
+    renderChart(showTable ? null : lastRes);
+    renderCurveTable(showTable ? lastRes : null);
+    renderRows();
+    renderCost(lastRes);
+    $("writeArea").hidden = !(db && state.canWrite);
+  }
+
+  /* ---------- saving ---------- */
+
+  function say(id, text, bad) { var n = $(id); n.textContent = text || ""; n.className = "note" + (bad ? " bad" : ""); }
+
+  function explain(e) {
+    var code = e && e.code;
+    if (code === "quota_exceeded") return "The page's storage is full. Remove some answers first.";
+    if (code === "invalid_argument" || code === "not_granted" || code === "revoked") return "You can view this page but not change it.";
+    return "That did not save. Check your connection and try again.";
+  }
+
+  function check(who, tc, bg, ex, te) {
+    var v = [tc, bg, ex, te];
+    if (v.some(function (x) { return !isFinite(x) || x <= 0; })) return "Fill in all four prices as numbers above zero.";
+    if (v.some(function (x) { return x > 100000; })) return "One of those prices looks far too high.";
+    if (!(tc <= bg && bg <= ex && ex <= te)) return "The prices should go up in this order: too cheap, bargain, getting expensive, too expensive. Check with the owner rather than changing them yourself.";
+    if (tc === te) return "All four prices are the same. Ask the owner again.";
+    return "";
+  }
+
+  function saveRows(list) {
+    chain = chain.then(function () {
+      return list.reduce(function (p, r) {
+        return p.then(function () {
+          return col.add({ market: state.market, who: r.who, tc: r.tc, bg: r.bg, ex: r.ex, te: r.te, sample: false, at: Date.now() });
+        });
+      }, Promise.resolve());
+    });
+    return chain;
+  }
+
+  function removeRows(ids) {
+    chain = chain.then(function () {
+      return ids.reduce(function (p, id) { return p.then(function () { return col.doc(id).delete(); }); }, Promise.resolve());
+    }).catch(function (e) { say("note", explain(e), true); render(); });
+    return chain;
+  }
+
+  $("addForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!col) return;
+    var who = $("fWho").value.trim().slice(0, 40);
+    var tc = parseFloat($("fTc").value), bg = parseFloat($("fBg").value), ex = parseFloat($("fEx").value), te = parseFloat($("fTe").value);
+    var problem = check(who, tc, bg, ex, te);
+    if (problem) { say("note", problem, true); return; }
+    $("addBtn").disabled = true;
+    say("note", "Saving…");
+    saveRows([{ who: who, tc: tc, bg: bg, ex: ex, te: te }]).then(function () {
+      say("note", "Added.");
+      ["fWho", "fTc", "fBg", "fEx", "fTe"].forEach(function (id) { $(id).value = ""; });
+      $("fWho").focus();
+    }, function (err) {
+      chain = Promise.resolve();
+      if (err && (err.code === "invalid_argument" || err.code === "not_granted")) { state.canWrite = false; render(); }
+      say("note", explain(err), true);
+    }).then(function () { $("addBtn").disabled = false; });
+  });
+
+  $("pasteBtn").addEventListener("click", function () {
+    if (!col) return;
+    var lines = $("paste").value.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    if (!lines.length) { say("pasteNote", "Nothing to add yet.", true); return; }
+    if (lines.length > 100) { say("pasteNote", "Paste 100 lines or fewer at a time.", true); return; }
+    var out = [], bad = "";
+    lines.some(function (l, i) {
+      var parts = l.split(/\t|,|;/).map(function (s) { return s.trim(); });
+      var who = "";
+      if (parts.length === 5) who = parts.shift().slice(0, 40);
+      if (parts.length !== 4) { bad = "Line " + (i + 1) + " needs four prices, with an optional nickname first."; return true; }
+      var nums = parts.map(function (s) { return parseFloat(s.replace(/[£$\s]/g, "")); });
+      var problem = check(who, nums[0], nums[1], nums[2], nums[3]);
+      if (problem) { bad = "Line " + (i + 1) + ": " + problem; return true; }
+      out.push({ who: who, tc: nums[0], bg: nums[1], ex: nums[2], te: nums[3] });
+      return false;
+    });
+    if (bad) { say("pasteNote", bad, true); return; }
+    $("pasteBtn").disabled = true;
+    say("pasteNote", "Saving " + out.length + "…");
+    saveRows(out).then(function () {
+      say("pasteNote", "Added " + out.length + (out.length === 1 ? " answer." : " answers."));
+      $("paste").value = "";
+    }, function (err) {
+      chain = Promise.resolve();
+      say("pasteNote", explain(err) + " Some lines may have saved: check the list above.", true);
+    }).then(function () { $("pasteBtn").disabled = false; });
+  });
+
+  /* ---------- controls ---------- */
+
+  function setMarket(mk) {
+    if (state.market === mk) return;
+    state.market = mk;
+    store.set("psm.market", mk);
+    say("note", ""); say("pasteNote", "");
+    renderStatic(); costInputs(); render();
+  }
+  $("mGB").addEventListener("click", function () { setMarket("GB"); });
+  $("mUS").addEventListener("click", function () { setMarket("US"); });
+
+  $("viewBtn").addEventListener("click", function () {
+    state.view = state.view === "chart" ? "table" : "chart";
+    $("viewBtn").textContent = state.view === "chart" ? "Show as table" : "Show as chart";
+    $("viewBtn").setAttribute("aria-pressed", String(state.view === "table"));
+    render();
+  });
+
+  ["cCalls", "cPer", "cFix"].forEach(function (id) {
+    $(id).addEventListener("input", function () {
+      store.set("psm.cost." + state.market, JSON.stringify({
+        calls: parseFloat($("cCalls").value), per: parseFloat($("cPer").value), fix: parseFloat($("cFix").value)
+      }));
+      renderCost(lastRes);
+    });
+  });
+
+  var lastW = 0;
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () {
+      var w = $("chartbox").clientWidth;
+      if (w && Math.abs(w - lastW) > 4) { lastW = w; if (state.view === "chart") renderChart(lastRes); }
+    }).observe($("chartbox"));
+  }
+
+  /* ---------- start ---------- */
+
+  renderStatic(); costInputs(); render();
+
+  function clean(doc) {
+    var d = doc.data() || {};
+    var r = { id: doc.id, market: d.market === "US" ? "US" : "GB", who: String(d.who || "").slice(0, 60),
+      tc: Number(d.tc), bg: Number(d.bg), ex: Number(d.ex), te: Number(d.te), sample: d.sample === true, at: Number(d.at) || 0 };
+    return [r.tc, r.bg, r.ex, r.te].every(function (v) { return isFinite(v) && v > 0; }) ? r : null;
+  }
+
+  var use = window.claude && typeof window.claude.use === "function" ? window.claude.use.bind(window.claude) : null;
+  if (!use) { state.status = "nodb"; render(); return; }
+
+  Promise.all([use("db"), use("user")]).then(function (got) {
+    db = got[0];
+    var user = got[1];
+    if (!db) { state.status = "nodb"; render(); return; }
+    col = db.collection("answers");
+    if (user && user.can) {
+      user.can("data.write").then(function (ok) { if (ok === false) { state.canWrite = false; render(); } }, function () {});
+    }
+    loadTimer = setTimeout(function () { if (state.status === "loading") { state.status = "late"; render(); } }, 10000);
+    col.onSnapshot(function (snap) {
+      state.rows = snap.docs.map(clean).filter(Boolean);
+      if (!snap.metadata || snap.metadata.fromCache === false) {
+        clearTimeout(loadTimer);
+        state.status = "ready";
+      } else if (state.status === "loading" && state.rows.length) {
+        state.status = "ready";
+      }
+      render();
+    }, function () {
+      clearTimeout(loadTimer);
+      state.status = "error";
+      render();
+    });
+  }, function () { state.status = "nodb"; render(); });
+})();
+</script>
