@@ -190,7 +190,7 @@ export function saveDriver(d: Omit<Driver, "id"> & { id?: number }): Driver {
 export const getDriver = (id: number) => parse<Driver>(db.prepare("SELECT data FROM drivers WHERE id = ?").get(id));
 export const driverByCallsign = (callsign: string) => parse<Driver>(db.prepare("SELECT data FROM drivers WHERE callsign = ?").get(String(callsign).trim().toUpperCase()));
 export const listDrivers = () => all<Driver>(db.prepare("SELECT data FROM drivers ORDER BY callsign").all());
-export const driverByToken = (token: string) => (token ? (listDrivers().find((d) => d.token_hash && d.token_hash === sha(token)) ?? null) : null);
+export const driverByToken = (token: string) => (token ? parse<Driver>(db.prepare("SELECT data FROM drivers WHERE json_extract(data, '$.token_hash') = ?").get(sha(token))) : null);
 
 export function saveVehicle(v: Omit<Vehicle, "id"> & { id?: number }): Vehicle {
   if (!v.id) {

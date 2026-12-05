@@ -100,6 +100,7 @@ test("a tariff typed in wrongly is turned away with reasons", () => {
   assert.ok(tariffProblems({ ...T, per_mile: "1.95" }).length, "numbers typed as text are not accepted");
   assert.ok(tariffProblems({ ...T, fixed_fares: [{ from: "centre", to: "airport", fare: 0 }] }).length);
   assert.ok(tariffProblems({ ...T, special_dates: [{ date: "25/12/2026", multiplier: 2 }] }).length);
+  assert.ok(tariffProblems({ ...T, special_dates: [{ date: "2026-12-25", name: "Christmas Day", multiplier: 50 }] }).length, "a fifty-times fare is a typing mistake");
   assert.ok(tariffProblems(null).length);
 });
 

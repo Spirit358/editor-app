@@ -123,6 +123,7 @@ Not proven:
 ## What it does not do yet
 
 - **Full address search.** It knows well-known Leeds places and any full UK postcode. Street-level search needs a licensed address service (connect it in `src/places.ts`).
+- **Checking a passenger's phone number.** The booking page takes the number on trust (it does not text a code), so a firm may want that added before advertising the page widely.
 - **Card payments.** "Card in car" assumes the driver has their own card reader.
 - **Phone apps.** The driver app is a web page. It works on any phone, but the screen has to stay on for the driver's position to keep updating. A proper app from the app stores would fix that.
 - **Cancellation and no-show fees.** The fee can be set in the fares, and no-shows are recorded, but nothing is charged for them yet.

@@ -1,0 +1,60 @@
+{
+  "blends": 180,
+  "practiceDays": 6,
+  "best": [
+    {
+      "name": "batch 20s + bonus 0.1 (chain 3, release just in time)",
+      "score": 82.9
+    },
+    {
+      "name": "batch 30s + bonus 0.2 (chain 3, release just in time)",
+      "score": 83.1
+    },
+    {
+      "name": "batch 20s + bonus 0.2 (chain 5, release just in time)",
+      "score": 83.4
+    },
+    {
+      "name": "batch 10s + bonus 0.05 (chain 5, release just in time)",
+      "score": 83.5
+    },
+    {
+      "name": "batch 10s + bonus 0.1 (chain 5, release just in time)",
+      "score": 83.5
+    },
+    {
+      "name": "batch 20s + bonus 0.1 (chain 5, release just in time)",
+      "score": 83.7
+    },
+    {
+      "name": "batch 10s + bonus 0.2 (chain 5, release 15 min)",
+      "score": 83.8
+    },
+    {
+      "name": "batch 10s + bonus 0.1 (chain 0, release just in time)",
+      "score": 84.1
+    },
+    {
+      "name": "batch 30s + bonus 0.1 (chain 5, release just in time)",
+      "score": 84.1
+    },
+    {
+      "name": "batch 10s + bonus 0.2 (chain 5, release just in time)",
+      "score": 84.3
+    }
+  ],
+  "worst": [
+    {
+      "name": "zone queue (chain 3, release 10 min)",
+      "score": 107.8
+    },
+    {
+      "name": "zone queue (chain 0, release 10 min)",
+      "score": 109.5
+    },
+    {
+      "name": "zone queue (chain 5, release 10 min)",
+      "score": 110.8
+    }
+  ]
+}

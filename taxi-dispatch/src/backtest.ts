@@ -144,6 +144,21 @@ function table(rows: { name: string; r: Result; score: number }[]): string {
   return [head, ...rows.map(({ name, r, score: s }) => `| ${name} | ${s} | ${r.completedPct}% | ${Math.round(r.lost)} | ${r.waitMedian} min | ${r.waitP90} min | ${r.prebookOnTimePct}% | ${r.deadMilesPerJob} | £${r.driverHourly.toFixed(2)} | £${r.driverHourlyLow.toFixed(2)} |`)].join("\n");
 }
 
+interface Search {
+  blends: number;
+  practiceDays: number;
+  best: { name: string; score: number }[];
+  worst: { name: string; score: number }[];
+}
+/** How much the exact settings matter: the gap between the best and the tenth best. */
+const closeCall = (x: Search) => {
+  const gap = (x.best.at(-1)!.score - x.best[0].score).toFixed(1);
+  const kinds = new Set(x.best.map((b) => b.name.split(/[ (]/)[0]));
+  return `The best ten are within ${gap} points of each other${kinds.size === 1 ? `, and all of them are ${[...kinds][0] === "batch" ? "batch matching" : [...kinds][0]}` : ""}: the kind of rule matters more than its exact settings.`;
+};
+const searchSection = (x: Search) =>
+  `\n## The search\n\n${x.blends} blends were tried on ${x.practiceDays} practice days (different days from the ones scored above, so the winner is not marked on its own homework). The best ten:\n\n| Blend | Score on practice days |\n|---|---|\n${x.best.map((b) => `| ${b.name} | ${b.score} |`).join("\n")}\n\n${closeCall(x)}\n\nThe worst three, for contrast:\n\n| Blend | Score on practice days |\n|---|---|\n${x.worst.map((b) => `| ${b.name} | ${b.score} |`).join("\n")}\n`;
+
 async function main() {
   const args = process.argv.slice(2);
   const flag = (name: string) => args.includes(`--${name}`);
@@ -166,7 +181,9 @@ async function main() {
   }
 
   let chosen: Params | null = existsSync(chosenFile) ? (JSON.parse(readFileSync(chosenFile, "utf8")) as Params) : null;
-  let tuning = "";
+  // The last search is kept, so a plain re-run of the report can still show how the blend was chosen.
+  const searchFile = resolve("src/last-search.json");
+  let tuning = !replay && !flag("tune") && existsSync(searchFile) ? searchSection(JSON.parse(readFileSync(searchFile, "utf8"))) : "";
   if (flag("tune") || !chosen) {
     const all = candidates();
     console.log(`Searching ${all.length} blends on ${tuneDays.length} practice days...`);
@@ -178,7 +195,9 @@ async function main() {
     ranked.sort((a, b) => a.s - b.s);
     chosen = { ...ranked[0].p, name: "Chosen blend" };
     if (!replay) writeFileSync(chosenFile, JSON.stringify(chosen, null, 2) + "\n");
-    tuning = `\n## The search\n\n${all.length} blends were tried on ${tuneDays.length} practice days (different days from the ones scored above, so the winner is not marked on its own homework). The best ten:\n\n| Blend | Score on practice days |\n|---|---|\n${ranked.slice(0, 10).map((x) => `| ${x.p.name} | ${x.s} |`).join("\n")}\n\nThe worst three, for contrast:\n\n| Blend | Score on practice days |\n|---|---|\n${ranked.slice(-3).map((x) => `| ${x.p.name} | ${x.s} |`).join("\n")}\n`;
+    const search = { blends: all.length, practiceDays: tuneDays.length, best: ranked.slice(0, 10).map((x) => ({ name: x.p.name, score: x.s })), worst: ranked.slice(-3).map((x) => ({ name: x.p.name, score: x.s })) };
+    if (!replay) writeFileSync(searchFile, JSON.stringify(search, null, 2) + "\n");
+    tuning = searchSection(search);
     console.log(`Best blend: ${ranked[0].p.name} (score ${ranked[0].s})`);
   }
 
@@ -210,6 +229,26 @@ async function main() {
       return `- **${sc.name}:** ${more(jobs, "job", "jobs")} completed a day (about £${Math.abs(fares)} ${fares >= 0 ? "more" : "less"} in fares), and pre-booked cars on time ${Math.abs(onTime)} points ${onTime >= 0 ? "more" : "less"} often.`;
     })
     .join("\n");
+  // Which rule is best at each single measure, averaged over the kinds of day. Shows what the blend gives up.
+  const mean = (i: number, f: (r: Result) => number) => scenarios.reduce((sum, sc) => sum + f(results[i].get(sc.name)!), 0) / scenarios.length;
+  const bestAt = (label: string, f: (r: Result) => number, higher: boolean, show: (v: number) => string) => {
+    const vals = rules.map((_, i) => mean(i, f));
+    const best = vals.reduce((b, v, i) => ((higher ? v > vals[b] : v < vals[b]) ? i : b), 0);
+    const mine = vals[rules.length - 1];
+    return `| ${label} | ${rules[best].name} (${show(vals[best])}) | ${show(mine)} | ${show(vals[0])} |`;
+  };
+  const pct = (v: number) => `${v.toFixed(1)}%`;
+  const measures = [
+    bestAt("Jobs completed", (r) => r.completedPct, true, pct),
+    bestAt("Pre-booked on time", (r) => r.prebookOnTimePct, true, pct),
+    bestAt("Picked up within 10 minutes", (r) => r.within10Pct, true, pct),
+    bestAt("Slow wait (9 in 10 under)", (r) => r.waitP90, false, (v) => `${v.toFixed(1)} min`),
+    bestAt("Empty miles per job", (r) => r.deadMilesPerJob, false, (v) => v.toFixed(2)),
+    bestAt("Driver takings per hour", (r) => r.driverHourly, true, (v) => `£${v.toFixed(2)}`),
+    bestAt("Worst-off tenth of drivers, per hour", (r) => r.driverHourlyLow, true, (v) => `£${v.toFixed(2)}`),
+    bestAt("Work shared evenly (lower is more even)", (r) => r.unevenness, false, (v) => v.toFixed(2)),
+  ].join("\n");
+
   const md = `# Backtest: which dispatch rule works best
 
 This file is written by \`npm run backtest\`. Last run: ${new Date().toISOString().slice(0, 10)}.
@@ -229,6 +268,14 @@ Taking each day on its own, the chosen blend scored better than nearest-car on $
 | Rule | Overall score (100 = nearest car, lower is better) |
 |---|---|
 ${[...totals].sort((a, b) => a.s - b.s).map((t) => `| ${t.name} | ${t.s} |`).join("\n")}
+
+## What each rule is best at
+
+No rule wins everything. Averaged over the kinds of day:
+
+| Measure | Best rule | Chosen blend | Nearest car |
+|---|---|---|---|
+${measures}
 
 ## What was tested
 

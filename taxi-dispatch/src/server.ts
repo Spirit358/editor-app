@@ -183,7 +183,9 @@ on("POST", "/api/drivers", "staff", ({ body }) => {
   if (store.driverByCallsign(callsign)) throw new Refused(`Call sign ${callsign} is already in use.`);
   if (!/^\d{4,8}$/.test(String(body?.pin ?? ""))) throw new Refused("The PIN must be 4 to 8 digits.");
   if (!text(body?.name)) throw new Refused("The driver needs a name.");
-  return publicDriver(store.saveDriver({ callsign, name: text(body.name), phone: normalisePhone(body?.phone), pin_hash: store.hashPin(String(body.pin)), token_hash: "", vehicle_id: body?.vehicle_id ? Number(body.vehicle_id) : null, active: true, commission_percent: Number(body?.commission_percent ?? config.commissionPercent), status: "off", lat: null, lng: null, pos_at: null, idle_since: now(), auto_accept: !!body?.auto_accept, demo: false, documents: docs(body?.documents) }));
+  const commission = Number(body?.commission_percent ?? config.commissionPercent);
+  if (!(commission >= 0 && commission <= 50)) throw new Refused("Commission must be between 0 and 50 percent.");
+  return publicDriver(store.saveDriver({ callsign, name: text(body.name), phone: normalisePhone(body?.phone), pin_hash: store.hashPin(String(body.pin)), token_hash: "", vehicle_id: body?.vehicle_id ? Number(body.vehicle_id) : null, active: true, commission_percent: commission, status: "off", lat: null, lng: null, pos_at: null, idle_since: now(), auto_accept: !!body?.auto_accept, demo: false, documents: docs(body?.documents) }));
 });
 on("PUT", "/api/drivers/:id", "staff", ({ params, body }) => {
   const d = found(store.getDriver(Number(params[0])), "That driver");
@@ -241,7 +243,11 @@ on("PUT", "/api/accounts/:id", "staff", ({ params, body }) => {
   return store.saveAccount(a);
 });
 on("POST", "/api/invoices", "staff", ({ body }) => engine.createInvoice(Number(body?.account_id), String(body?.from ?? ""), String(body?.to ?? "")));
-const range = (url: URL) => [url.searchParams.get("from") || store.today(), url.searchParams.get("to") || store.today()] as const;
+const range = (url: URL) => {
+  const [from, to] = [url.searchParams.get("from") || store.today(), url.searchParams.get("to") || store.today()];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) throw new Refused("Give the dates as YYYY-MM-DD, with the start on or before the end.");
+  return [from, to] as const;
+};
 on("GET", "/api/report", "staff", ({ url }) => engine.report(...range(url)));
 on("GET", "/api/statements", "staff", ({ url }) => ({ statements: engine.statements(...range(url)) }));
 on("GET", "/api/bookings.csv", "staff", ({ url, res }) => {

@@ -135,7 +135,9 @@ export function tariffProblems(x: any): string[] {
   num(x.waiting?.free_minutes, "waiting.free_minutes", 0, 60);
   num(x.waiting?.per_minute, "waiting.per_minute", 0, 5);
   num(x.cancellation_fee, "cancellation_fee", 0, 100);
-  if (!Array.isArray(x.special_dates) || x.special_dates.some((d: any) => !/^\d{4}-\d{2}-\d{2}$/.test(d?.date) || typeof d?.multiplier !== "number")) bad.push("special_dates needs a date (YYYY-MM-DD) and a multiplier for each entry");
-  if (!Array.isArray(x.fixed_fares) || x.fixed_fares.some((f: any) => typeof f?.from !== "string" || typeof f?.to !== "string" || typeof f?.fare !== "number" || f.fare <= 0)) bad.push("fixed_fares needs from, to and fare for each entry");
+  if (!Array.isArray(x.special_dates) || x.special_dates.some((d: any) => !/^\d{4}-\d{2}-\d{2}$/.test(d?.date) || typeof d?.name !== "string" || typeof d?.multiplier !== "number" || !(d.multiplier >= 1 && d.multiplier <= 5))) bad.push("special_dates needs a date (YYYY-MM-DD), a name and a multiplier from 1 to 5 for each entry");
+  if (!Array.isArray(x.fixed_fares) || x.fixed_fares.some((f: any) => typeof f?.from !== "string" || typeof f?.to !== "string" || typeof f?.fare !== "number" || !(f.fare > 0 && f.fare <= 1000))) bad.push("fixed_fares needs from, to and a fare up to 1000 for each entry");
+  if (Array.isArray(x.special_dates) && x.special_dates.length > 60) bad.push("special_dates can hold up to 60 days");
+  if (Array.isArray(x.fixed_fares) && x.fixed_fares.length > 200) bad.push("fixed_fares can hold up to 200 prices");
   return bad;
 }

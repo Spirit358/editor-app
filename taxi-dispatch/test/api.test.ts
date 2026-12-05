@@ -546,6 +546,7 @@ test("the office adds a vehicle and a driver, and can suspend them", async () =>
 
   await refused(400, "POST", "/api/drivers", { cookie: staff, body: { callsign: "D01", name: "Copy", pin: "4321" } }, /already in use/);
   await refused(400, "POST", "/api/drivers", { cookie: staff, body: { callsign: "T21", name: "New", pin: "12" } }, /PIN must be/);
+  await refused(400, "POST", "/api/drivers", { cookie: staff, body: { callsign: "T21", name: "New", pin: "4321", commission_percent: 95 } }, /between 0 and 50/);
   const d = await ok("POST", "/api/drivers", { cookie: staff, body: { callsign: "t21", name: "New Driver", phone: "07700 900321", pin: "4321", vehicle_id: v.id, documents: [{ kind: "private hire badge", expires: "2027-01-01" }] } });
   assert.equal(d.callsign, "T21");
   assert.equal(d.pin_hash, undefined, "PINs never leave the system");
@@ -618,6 +619,8 @@ test("reports add up, and the spreadsheet export cannot run formulas", async () 
   assert.ok(rep.revenue > 0 && Math.abs(rep.average_fare - rep.revenue / 4) < 0.01);
   assert.ok(rep.average_wait_min > 0);
   await refused(400, "GET", `/api/report?from=${day}&to=2026-01-01`, { cookie: staff });
+  await refused(400, "GET", `/api/bookings.csv?from=${encodeURIComponent('x"\r\ny')}&to=${day}`, { cookie: staff }, /YYYY-MM-DD/);
+  await refused(400, "GET", `/api/statements?from=yesterday&to=${day}`, { cookie: staff });
 
   const csv = await call("GET", `/api/bookings.csv?from=${day}&to=${day}`, { cookie: staff });
   assert.equal(csv.status, 200);

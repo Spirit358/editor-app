@@ -25,6 +25,21 @@ Taking each day on its own, the chosen blend scored better than nearest-car on 1
 | Area queue | 106 |
 | Zone queue | 111.9 |
 
+## What each rule is best at
+
+No rule wins everything. Averaged over the kinds of day:
+
+| Measure | Best rule | Chosen blend | Nearest car |
+|---|---|---|---|
+| Jobs completed | Chosen blend (94.5%) | 94.5% | 93.9% |
+| Pre-booked on time | Chosen blend (93.1%) | 93.1% | 87.0% |
+| Picked up within 10 minutes | Chosen blend (85.5%) | 85.5% | 85.1% |
+| Slow wait (9 in 10 under) | Chosen blend (9.4 min) | 9.4 min | 9.6 min |
+| Empty miles per job | Batch matching (1.37) | 1.38 | 1.42 |
+| Driver takings per hour | Chosen blend (£15.52) | £15.52 | £15.37 |
+| Worst-off tenth of drivers, per hour | Area queue (£10.82) | £8.71 | £7.75 |
+| Work shared evenly (lower is more even) | Area queue (0.20) | 0.24 | 0.27 |
+
 ## What was tested
 
 Five dispatch rules that real systems use, plus one blend of their best parts:
@@ -82,6 +97,33 @@ The score compares five measures with "Nearest car" and weights them: jobs lost 
 | Chosen blend | 84.7 | 91.16% | 160 | 4.4 min | 10.38 min | 87.74% | 1.51 | £16.17 | £9.58 |
 
 A job is "lost" when the passenger gives up waiting. "Pre-booked on time" means the car was there no more than 3 minutes after the booked time. "Worst-off tenth" is the average takings of the ten percent of drivers who earned least per hour.
+
+## The search
+
+180 blends were tried on 6 practice days (different days from the ones scored above, so the winner is not marked on its own homework). The best ten:
+
+| Blend | Score on practice days |
+|---|---|
+| batch 20s + bonus 0.1 (chain 3, release just in time) | 82.9 |
+| batch 30s + bonus 0.2 (chain 3, release just in time) | 83.1 |
+| batch 20s + bonus 0.2 (chain 5, release just in time) | 83.4 |
+| batch 10s + bonus 0.05 (chain 5, release just in time) | 83.5 |
+| batch 10s + bonus 0.1 (chain 5, release just in time) | 83.5 |
+| batch 20s + bonus 0.1 (chain 5, release just in time) | 83.7 |
+| batch 10s + bonus 0.2 (chain 5, release 15 min) | 83.8 |
+| batch 10s + bonus 0.1 (chain 0, release just in time) | 84.1 |
+| batch 30s + bonus 0.1 (chain 5, release just in time) | 84.1 |
+| batch 10s + bonus 0.2 (chain 5, release just in time) | 84.3 |
+
+The best ten are within 1.4 points of each other, and all of them are batch matching: the kind of rule matters more than its exact settings.
+
+The worst three, for contrast:
+
+| Blend | Score on practice days |
+|---|---|
+| zone queue (chain 3, release 10 min) | 107.8 |
+| zone queue (chain 0, release 10 min) | 109.5 |
+| zone queue (chain 5, release 10 min) | 110.8 |
 
 ## How far to trust this
 
