@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff log in</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="phone">
+<main class="login-box">
+  <div class="card">
+    <div class="brand"><img src="/icon.svg" alt=""><span id="operator">Staff log in</span></div>
+    <p class="lead">For controllers and office staff.</p>
+    <form id="login-form" novalidate>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+      </div>
+      <p id="login-msg" class="msg msg-error" role="alert" hidden></p>
+      <button id="login-btn" class="btn btn-primary btn-big" type="submit">Log in</button>
+    </form>
+  </div>
+  <p class="hint center gap-top">Drivers: use the <a href="/driver">driver app</a>. Passengers: <a href="/book">book a car</a>.</p>
+</main>
+<script src="/common.js"></script>
+<script src="/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Office</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img src="/icon.svg" alt=""><span><span id="operator">Office</span> <small>Office</small></span></div>
+  <div class="topbar-right">
+    <a class="btn btn-small" href="/">Controller screen</a>
+    <button class="btn btn-small" id="logout" type="button">Log out</button>
+  </div>
+</header>
+
+<main class="page">
+  <div class="tabs" role="tablist" aria-label="Office sections">
+    <button role="tab" type="button" id="tab-drivers" aria-controls="panel-drivers" aria-selected="true">Drivers</button>
+    <button role="tab" type="button" id="tab-vehicles" aria-controls="panel-vehicles" aria-selected="false" tabindex="-1">Vehicles</button>
+    <button role="tab" type="button" id="tab-accounts" aria-controls="panel-accounts" aria-selected="false" tabindex="-1">Accounts and invoices</button>
+    <button role="tab" type="button" id="tab-fares" aria-controls="panel-fares" aria-selected="false" tabindex="-1">Fares</button>
+    <button role="tab" type="button" id="tab-reports" aria-controls="panel-reports" aria-selected="false" tabindex="-1">Reports</button>
+  </div>
+  <p id="page-msg" class="msg msg-error" role="alert" hidden></p>
+
+  <!-- Drivers -->
+  <section id="panel-drivers" role="tabpanel" aria-labelledby="tab-drivers" tabindex="0">
+    <div id="driver-alerts"></div>
+    <div class="card">
+      <div class="panel-head">
+        <h2>Drivers</h2>
+        <button class="btn btn-primary" id="add-driver" type="button">Add a driver</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table stack" id="drivers-table">
+          <thead><tr><th>Call sign</th><th>Name</th><th>Vehicle</th><th class="r">Commission</th><th>Status</th><th>Documents</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody id="drivers-body"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Vehicles -->
+  <section id="panel-vehicles" role="tabpanel" aria-labelledby="tab-vehicles" tabindex="0" hidden>
+    <div class="card">
+      <div class="panel-head">
+        <h2>Vehicles</h2>
+        <button class="btn btn-primary" id="add-vehicle" type="button">Add a vehicle</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table stack">
+          <thead><tr><th>Registration</th><th>Car</th><th>Type</th><th class="r">Seats</th><th>Documents</th><th>Driven by</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody id="vehicles-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Accounts and invoices -->
+  <section id="panel-accounts" role="tabpanel" aria-labelledby="tab-accounts" tabindex="0" hidden>
+    <div class="stack">
+      <div class="card">
+        <div class="panel-head">
+          <h2>Accounts</h2>
+          <button class="btn btn-primary" id="add-account" type="button">Add an account</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table stack">
+            <thead><tr><th>Account</th><th>Contact email</th><th class="r">Discount</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody id="accounts-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Make an invoice</h2>
+        <p class="hint">Bills an account for its completed journeys in the dates you choose that have not been billed before.</p>
+        <form id="invoice-form" novalidate>
+          <div class="field-row three">
+            <div class="field"><label for="inv-account">Account</label><select id="inv-account"></select></div>
+            <div class="field"><label for="inv-from">From</label><input id="inv-from" type="date" required></div>
+            <div class="field"><label for="inv-to">To</label><input id="inv-to" type="date" required></div>
+          </div>
+          <p id="invoice-msg" class="msg msg-error" role="alert" hidden></p>
+          <button class="btn btn-primary" id="invoice-go" type="submit">Make the invoice</button>
+        </form>
+        <div id="invoice-result"></div>
+      </div>
+      <div class="card">
+        <h2>Past invoices</h2>
+        <div id="invoices"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fares -->
+  <section id="panel-fares" role="tabpanel" aria-labelledby="tab-fares" tabindex="0" hidden>
+    <form class="card" id="fares-form">
+      <h2>Fares</h2>
+      <p class="hint">Changes apply to new prices straight away. Bookings already taken keep the price they were given.</p>
+      <div class="section">
+        <h3>The basic fare</h3>
+        <div class="form-grid">
+          <div class="field"><label for="t-flag_fall">Starting charge (£)</label><input id="t-flag_fall" type="number" min="0" max="1000" step="0.01" required inputmode="decimal"></div>
+          <div class="field"><label for="t-per_mile">Price per mile (£)</label><input id="t-per_mile" type="number" min="0.1" max="50" step="0.01" required inputmode="decimal"></div>
+          <div class="field"><label for="t-minimum_fare">Minimum fare (£)</label><input id="t-minimum_fare" type="number" min="0" max="1000" step="0.01" required inputmode="decimal"></div>
+          <div class="field"><label for="t-airport_pickup_fee">Airport pickup fee (£)</label><input id="t-airport_pickup_fee" type="number" min="0" max="50" step="0.01" required inputmode="decimal"></div>
+          <div class="field"><label for="t-cancellation_fee">Cancellation fee (£)</label><input id="t-cancellation_fee" type="number" min="0" max="100" step="0.01" required inputmode="decimal"></div>
+        </div>
+      </div>
+      <div class="section">
+        <h3>Vehicle rates</h3>
+        <p class="hint">The fare is multiplied by this. 1 is the normal price; 1.5 is half as much again.</p>
+        <div class="form-grid">
+          <div class="field"><label for="t-vm-saloon">Standard car</label><input id="t-vm-saloon" type="number" min="0.5" max="5" step="0.01" required inputmode="decimal"></div>
+          <div class="field"><label for="t-vm-estate">Estate</label><input id="t-vm-estate" type="number" min="0.5" max="5" step="0.01" required inputmode="decimal"></div>
+          <div class="field"><label for="t-vm-mpv">6-seater</label><input id="t-vm-mpv" type="number" min="0.5" max="5" step="0.01" required inputmode="decimal"></div>
+          <div class="field"><label for="t-vm-wav">Wheelchair accessible</label><input id="t-vm-wav" type="number" min="0.5" max="5" step="0.01" required inputmode="decimal"></div>
+        </div>
+      </div>
+      <div class="section">
+        <h3>Night rate and busy times</h3>
+        <div class="form-grid">
+          <div class="field"><label for="t-night-from">Night rate starts at (hour, 0 to 23)</label><input id="t-night-from" type="number" min="0" max="23" step="1" required inputmode="numeric"><p class="hint">23 means 11pm.</p></div>
+          <div class="field"><label for="t-night-to">Night rate ends at (hour, 0 to 23)</label><input id="t-night-to" type="number" min="0" max="23" step="1" required inputmode="numeric"><p class="hint">6 means 6am.</p></div>
+          <div class="field"><label for="t-night-multiplier">Night rate</label><input id="t-night-multiplier" type="number" min="1" max="3" step="0.01" required inputmode="decimal"><p class="hint">1.25 means a quarter extra.</p></div>
+          <div class="field"><label for="t-busy_cap">Highest busy uplift allowed</label><input id="t-busy_cap" type="number" min="1" max="3" step="0.01" required inputmode="decimal"><p class="hint">1.5 lets the controller add up to 50%.</p></div>
+        </div>
+      </div>
+      <div class="section">
+        <h3>Waiting at the pickup</h3>
+        <div class="form-grid">
+          <div class="field"><label for="t-waiting-free">Free waiting (minutes)</label><input id="t-waiting-free" type="number" min="0" max="60" step="1" required inputmode="numeric"></div>
+          <div class="field"><label for="t-waiting-per">Then charge per minute (£)</label><input id="t-waiting-per" type="number" min="0" max="5" step="0.01" required inputmode="decimal"></div>
+        </div>
+      </div>
+      <div class="section">
+        <h3>Special dates</h3>
+        <p class="hint">Days with their own rate, such as Christmas Day. The rate replaces the night rate on that day.</p>
+        <div class="list-editor" id="special-dates"></div>
+        <button class="btn btn-small" id="add-special" type="button">Add a date</button>
+      </div>
+      <div class="section">
+        <h3>Fixed fares</h3>
+        <p class="hint">A set price between two areas for a standard car. It ignores distance, night rate and the busy uplift.</p>
+        <div class="list-editor" id="fixed-fares"></div>
+        <button class="btn btn-small" id="add-fixed" type="button">Add a fixed fare</button>
+      </div>
+      <div class="section">
+        <p id="fares-msg" class="msg msg-error" role="alert" hidden></p>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="fares-save" type="submit">Save fares</button>
+          <button class="btn" id="fares-reset" type="button">Undo my changes</button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <!-- Reports -->
+  <section id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" tabindex="0" hidden>
+    <div class="stack">
+      <form class="card" id="report-form" novalidate>
+        <h2>Reports</h2>
+        <div class="field-row three">
+          <div class="field"><label for="rep-from">From</label><input id="rep-from" type="date" required></div>
+          <div class="field"><label for="rep-to">To</label><input id="rep-to" type="date" required></div>
+          <div class="field"><span class="label" aria-hidden="true">&nbsp;</span><button class="btn btn-primary" id="report-go" type="submit">Show</button></div>
+        </div>
+        <p id="report-msg" class="msg msg-error" role="alert" hidden></p>
+        <a class="btn" id="csv-link" href="/api/bookings.csv" download>Download bookings (CSV)</a>
+      </form>
+      <div class="card" id="report-card" hidden>
+        <h2 id="report-title">Summary</h2>
+        <dl class="stats big" id="report-stats"></dl>
+        <p class="hint" id="report-sources"></p>
+        <div class="section">
+          <div class="chart-wrap" id="chart-wrap">
+            <div class="map-tip" id="chart-tip" hidden></div>
+          </div>
+          <details>
+            <summary>Show these numbers as a table</summary>
+            <div class="table-wrap"><table class="table" id="hour-table"></table></div>
+          </details>
+        </div>
+      </div>
+      <div class="card" id="statements-card" hidden>
+        <h2>Driver statements</h2>
+        <p class="hint">Cash and card fares are paid straight to the driver. Account work is paid to the firm. The balance is account work less the firm’s commission.</p>
+        <div class="table-wrap">
+          <table class="table stack">
+            <thead><tr><th>Call sign</th><th>Driver</th><th class="r">Jobs</th><th class="r">Fares</th><th class="r">Paid to driver</th><th class="r">Account work</th><th class="r">Commission</th><th class="r">Balance</th></tr></thead>
+            <tbody id="statements-body"></tbody>
+          </table>
+        </div>
+        <p id="statements-empty" class="empty" hidden>No driver completed a job in these dates.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Add or change a driver -->
+<dialog id="driver-dialog" class="wide" aria-labelledby="driver-title">
+  <form class="dialog-body" id="driver-form" novalidate autocomplete="off">
+    <h2 id="driver-title">Driver</h2>
+    <div class="field-row">
+      <div class="field"><label for="d-callsign">Call sign</label><input id="d-callsign" type="text" maxlength="8" autocapitalize="characters"><p class="hint" id="d-callsign-hint">1 to 8 letters or numbers. It cannot be changed later.</p></div>
+      <div class="field"><label for="d-name">Name</label><input id="d-name" type="text" maxlength="80"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label for="d-phone">Phone number</label><input id="d-phone" type="tel" inputmode="tel"></div>
+      <div class="field"><label for="d-pin" id="d-pin-label">PIN for the driver app</label><input id="d-pin" type="text" inputmode="numeric" maxlength="8" autocomplete="off"><p class="hint" id="d-pin-hint">4 to 8 digits.</p></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label for="d-vehicle">Vehicle</label><select id="d-vehicle"></select></div>
+      <div class="field"><label for="d-commission">Commission (%)</label><input id="d-commission" type="number" min="0" max="50" step="0.5" inputmode="decimal"></div>
+    </div>
+    <label class="choice" id="d-active-row"><input id="d-active" type="checkbox"> Allowed to work (untick to suspend this driver)</label>
+    <fieldset class="section">
+      <legend>Documents</legend>
+      <div class="doc-editor" id="d-docs"></div>
+      <button class="btn btn-small" id="d-add-doc" type="button">Add a document</button>
+    </fieldset>
+    <p id="driver-msg" class="msg msg-error" role="alert" hidden></p>
+    <div class="btn-row end">
+      <button class="btn" type="button" data-close>Close without saving</button>
+      <button class="btn btn-primary" id="driver-save" type="submit">Save driver</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Add or change a vehicle -->
+<dialog id="vehicle-dialog" class="wide" aria-labelledby="vehicle-title">
+  <form class="dialog-body" id="vehicle-form" novalidate autocomplete="off">
+    <h2 id="vehicle-title">Vehicle</h2>
+    <div class="field-row">
+      <div class="field"><label for="v-reg">Registration</label><input id="v-reg" type="text" maxlength="10" autocapitalize="characters"><p class="hint" id="v-reg-hint">It cannot be changed later.</p></div>
+      <div class="field"><label for="v-make">Make and model</label><input id="v-make" type="text" maxlength="80"></div>
+    </div>
+    <div class="field-row three">
+      <div class="field"><label for="v-colour">Colour</label><input id="v-colour" type="text" maxlength="20"></div>
+      <div class="field"><label for="v-type">Type</label>
+        <select id="v-type">
+          <option value="saloon">Standard car</option>
+          <option value="estate">Estate</option>
+          <option value="mpv">6-seater</option>
+          <option value="wav">Wheelchair accessible</option>
+        </select>
+      </div>
+      <div class="field"><label for="v-seats">Passenger seats</label><input id="v-seats" type="number" min="1" max="8" step="1" inputmode="numeric"></div>
+    </div>
+    <fieldset class="section">
+      <legend>Documents</legend>
+      <div class="doc-editor" id="v-docs"></div>
+      <button class="btn btn-small" id="v-add-doc" type="button">Add a document</button>
+    </fieldset>
+    <p id="vehicle-msg" class="msg msg-error" role="alert" hidden></p>
+    <div class="btn-row end">
+      <button class="btn" type="button" data-close>Close without saving</button>
+      <button class="btn btn-primary" id="vehicle-save" type="submit">Save vehicle</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Add or change an account -->
+<dialog id="account-dialog" aria-labelledby="account-title">
+  <form class="dialog-body" id="account-form" novalidate autocomplete="off">
+    <h2 id="account-title">Account</h2>
+    <div class="field"><label for="a-name">Account name</label><input id="a-name" type="text" maxlength="80"></div>
+    <div class="field"><label for="a-email">Contact email</label><input id="a-email" type="email" maxlength="120"></div>
+    <div class="field"><label for="a-discount">Discount (%)</label><input id="a-discount" type="number" min="0" max="50" step="0.5" inputmode="decimal"><p class="hint">0 to 50. Taken off every fare booked on this account.</p></div>
+    <label class="choice" id="a-active-row"><input id="a-active" type="checkbox"> Open for new bookings</label>
+    <p id="account-msg" class="msg msg-error" role="alert" hidden></p>
+    <div class="btn-row end">
+      <button class="btn" type="button" data-close>Close without saving</button>
+      <button class="btn btn-primary" id="account-save" type="submit">Save account</button>
+    </div>
+  </form>
+</dialog>
+
+<datalist id="driver-doc-kinds"><option value="private hire badge"></option><option value="driving licence"></option><option value="DBS check"></option><option value="medical"></option></datalist>
+<datalist id="vehicle-doc-kinds"><option value="MOT"></option><option value="insurance"></option><option value="council plate"></option><option value="road tax"></option></datalist>
+
+<script src="/common.js"></script>
+<script src="/office.js"></script>
+</body>
+</html>

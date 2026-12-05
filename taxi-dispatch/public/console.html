@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="conn" class="conn" role="status" hidden>Lost connection, retrying…</div>
+
+<header class="topbar">
+  <div class="brand"><img src="/icon.svg" alt=""><span><span id="operator">Controller</span> <small>Controller</small></span></div>
+  <dl class="stats" id="stats" aria-label="Today so far">
+    <div class="stat"><dt>Booked today</dt><dd id="st-booked">–</dd></div>
+    <div class="stat"><dt>Completed</dt><dd id="st-completed">–</dd></div>
+    <div class="stat"><dt>Cancelled</dt><dd id="st-cancelled">–</dd></div>
+    <div class="stat"><dt>Takings</dt><dd id="st-revenue">–</dd></div>
+    <div class="stat"><dt>Average wait</dt><dd id="st-wait">–</dd></div>
+    <div class="stat" id="st-waiting-box"><dt>Waiting now</dt><dd id="st-waiting">–</dd></div>
+  </dl>
+  <div class="topbar-right">
+    <span class="small muted">Jobs are shared out by: <b id="rule">–</b></span>
+    <span class="inline-field">
+      <label for="busy">Busy uplift</label>
+      <select id="busy">
+        <option value="1">Off</option>
+        <option value="1.1">10% extra</option>
+        <option value="1.2">20% extra</option>
+        <option value="1.3">30% extra</option>
+        <option value="1.5">50% extra</option>
+      </select>
+    </span>
+    <span id="clock" class="num small muted" aria-hidden="true"></span>
+    <a class="btn btn-small" href="/office">Office</a>
+    <button class="btn btn-small" id="logout" type="button">Log out</button>
+  </div>
+</header>
+<p id="top-msg" class="msg msg-error" role="alert" hidden></p>
+
+<main class="console">
+  <!-- New booking -->
+  <section class="card" aria-labelledby="h-new">
+    <h2 id="h-new">New booking</h2>
+    <form id="booking-form" novalidate autocomplete="off">
+      <div class="field">
+        <label for="phone">Phone number</label>
+        <input id="phone" type="tel" inputmode="tel" placeholder="07…">
+        <p id="customer-note" class="hint" aria-live="polite"></p>
+        <div id="customer-account" class="chips"></div>
+      </div>
+      <div class="field">
+        <label for="name">Passenger name</label>
+        <input id="name" type="text" maxlength="80">
+      </div>
+      <div class="field">
+        <label for="pickup">Pickup</label>
+        <input id="pickup" type="text" placeholder="Place, or house number and postcode">
+        <div id="pickup-saved" class="chips"></div>
+      </div>
+      <div class="field">
+        <label for="dropoff">Drop-off</label>
+        <input id="dropoff" type="text" placeholder="Place, or house number and postcode">
+        <div id="dropoff-saved" class="chips"></div>
+      </div>
+      <fieldset>
+        <legend>When</legend>
+        <div class="choice-row">
+          <label class="choice"><input type="radio" name="when" id="when-now" value="now" checked> Now</label>
+          <label class="choice"><input type="radio" name="when" id="when-later" value="later"> Later</label>
+        </div>
+        <div class="field-row" id="later-row" hidden>
+          <div class="field"><label for="date">Date</label><input id="date" type="date"></div>
+          <div class="field"><label for="time">Time (24-hour)</label><input id="time" type="time"></div>
+        </div>
+      </fieldset>
+      <div class="field-row">
+        <div class="field">
+          <label for="vehicle">Vehicle</label>
+          <select id="vehicle">
+            <option value="saloon">Standard car</option>
+            <option value="estate">Estate</option>
+            <option value="mpv">6-seater</option>
+            <option value="wav">Wheelchair accessible</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="passengers">Passengers</label>
+          <input id="passengers" type="number" min="1" max="8" step="1" value="1" inputmode="numeric">
+        </div>
+      </div>
+      <p id="vehicle-note" class="hint" hidden>More than 4 passengers need the 6-seater, so that is what will be priced and sent.</p>
+      <div class="field-row">
+        <div class="field">
+          <label for="payment">Payment</label>
+          <select id="payment">
+            <option value="cash">Cash</option>
+            <option value="card_in_car">Card in car</option>
+            <option value="account">On account</option>
+          </select>
+        </div>
+        <div class="field" id="account-field" hidden>
+          <label for="account">Account</label>
+          <select id="account"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="notes">Notes for the driver</label>
+        <textarea id="notes" maxlength="300" rows="2"></textarea>
+      </div>
+
+      <div id="quote" class="quote" aria-live="polite" hidden>
+        <div class="quote-fare" id="quote-fare"></div>
+        <ul class="quote-lines" id="quote-lines"></ul>
+        <p class="quote-eta" id="quote-eta"></p>
+      </div>
+      <p id="form-msg" class="msg msg-error" role="alert" hidden></p>
+      <div class="btn-row">
+        <button class="btn" id="price-btn" type="submit">Get price</button>
+        <button class="btn btn-primary" id="book-btn" type="button" disabled>Book</button>
+        <button class="btn btn-quiet" id="clear-btn" type="button">Clear</button>
+      </div>
+      <p id="book-hint" class="hint">Get the price first, then book.</p>
+    </form>
+  </section>
+
+  <!-- Live jobs -->
+  <div class="col">
+    <section class="card" aria-labelledby="h-jobs">
+      <h2 id="h-jobs">Live jobs <span class="count" id="jobs-count"></span></h2>
+      <p id="jobs-empty" class="empty">Loading…</p>
+      <ul class="jobs" id="jobs"></ul>
+    </section>
+    <section class="card" aria-labelledby="h-recent">
+      <h2 id="h-recent">Recently finished</h2>
+      <p id="recent-empty" class="empty" hidden>Nothing has finished yet.</p>
+      <ul class="recent scroll-box" id="recent"></ul>
+    </section>
+  </div>
+
+  <!-- Map and drivers -->
+  <div class="col col-side">
+    <section class="card" aria-labelledby="h-map">
+      <h2 id="h-map">Map</h2>
+      <div class="map-wrap" id="map-wrap">
+        <svg class="map" id="map" role="group" aria-label="Map of drivers and waiting pickups. Use the left and right arrow keys to move between them."></svg>
+        <div class="map-tip" id="map-tip" hidden></div>
+      </div>
+      <ul class="legend" id="legend" aria-label="What the map marks mean"></ul>
+      <p class="hint">Each driver is labelled with their call sign. Drivers who are off shift are not shown.</p>
+    </section>
+    <section class="card" aria-labelledby="h-drivers">
+      <h2 id="h-drivers">Drivers <span class="count" id="drivers-count"></span></h2>
+      <ul class="drivers" id="drivers"></ul>
+    </section>
+  </div>
+</main>
+
+<!-- Cancel a job -->
+<dialog id="cancel-dialog" aria-labelledby="cancel-title">
+  <form class="dialog-body" id="cancel-form" novalidate>
+    <h2 id="cancel-title">Cancel this job?</h2>
+    <p id="cancel-summary" class="muted"></p>
+    <div class="field">
+      <label for="cancel-reason">Reason</label>
+      <input id="cancel-reason" type="text" maxlength="200" list="cancel-reasons" required>
+      <datalist id="cancel-reasons">
+        <option value="Passenger no longer needs it"></option>
+        <option value="Passenger found another way"></option>
+        <option value="Booked by mistake"></option>
+        <option value="Duplicate booking"></option>
+        <option value="No car available in time"></option>
+      </datalist>
+    </div>
+    <p id="cancel-msg" class="msg msg-error" role="alert" hidden></p>
+    <div class="btn-row end">
+      <button class="btn" type="button" data-close>Keep the job</button>
+      <button class="btn btn-danger" id="cancel-go" type="submit">Cancel the job</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Assign by hand -->
+<dialog id="assign-dialog" aria-labelledby="assign-title">
+  <form class="dialog-body" id="assign-form" novalidate>
+    <h2 id="assign-title">Give this job to a driver</h2>
+    <p id="assign-summary" class="muted"></p>
+    <div class="field">
+      <label for="assign-driver">Driver</label>
+      <select id="assign-driver"></select>
+      <p class="hint">Drivers who are off shift are not listed. A job you give by hand stays with that driver until you take it back.</p>
+    </div>
+    <p id="assign-msg" class="msg msg-error" role="alert" hidden></p>
+    <div class="btn-row end">
+      <button class="btn" type="button" data-close>Close</button>
+      <button class="btn btn-primary" id="assign-go" type="submit">Give to this driver</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Job details -->
+<dialog id="details-dialog" class="wide" aria-labelledby="details-title">
+  <div class="dialog-body">
+    <h2 id="details-title">Job details</h2>
+    <p id="details-msg" class="msg msg-error" role="alert" hidden></p>
+    <div id="details-body"></div>
+    <div class="btn-row end">
+      <button class="btn" type="button" data-close>Close</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="/common.js"></script>
+<script src="/console.js"></script>
+</body>
+</html>
