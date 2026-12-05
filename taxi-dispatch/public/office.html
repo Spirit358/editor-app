@@ -61,7 +61,7 @@
 
   <!-- Accounts and invoices -->
   <section id="panel-accounts" role="tabpanel" aria-labelledby="tab-accounts" tabindex="0" hidden>
-    <div class="stack">
+    <div class="vstack">
       <div class="card">
         <div class="panel-head">
           <h2>Accounts</h2>
@@ -160,16 +160,18 @@
 
   <!-- Reports -->
   <section id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" tabindex="0" hidden>
-    <div class="stack">
+    <div class="vstack">
       <form class="card" id="report-form" novalidate>
         <h2>Reports</h2>
-        <div class="field-row three">
+        <div class="field-row">
           <div class="field"><label for="rep-from">From</label><input id="rep-from" type="date" required></div>
           <div class="field"><label for="rep-to">To</label><input id="rep-to" type="date" required></div>
-          <div class="field"><span class="label" aria-hidden="true">&nbsp;</span><button class="btn btn-primary" id="report-go" type="submit">Show</button></div>
         </div>
         <p id="report-msg" class="msg msg-error" role="alert" hidden></p>
-        <a class="btn" id="csv-link" href="/api/bookings.csv" download>Download bookings (CSV)</a>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="report-go" type="submit">Show</button>
+          <a class="btn" id="csv-link" href="/api/bookings.csv" download>Download bookings (CSV)</a>
+        </div>
       </form>
       <div class="card" id="report-card" hidden>
         <h2 id="report-title">Summary</h2>
@@ -214,7 +216,7 @@
     </div>
     <div class="field-row">
       <div class="field"><label for="d-vehicle">Vehicle</label><select id="d-vehicle"></select></div>
-      <div class="field"><label for="d-commission">Commission (%)</label><input id="d-commission" type="number" min="0" max="50" step="0.5" inputmode="decimal"></div>
+      <div class="field"><label for="d-commission">Commission (%)</label><input id="d-commission" type="number" min="0" max="50" step="0.5" inputmode="decimal" aria-describedby="d-commission-hint"><p class="hint" id="d-commission-hint">Leave empty to use the firm’s usual rate.</p></div>
     </div>
     <label class="choice" id="d-active-row"><input id="d-active" type="checkbox"> Allowed to work (untick to suspend this driver)</label>
     <fieldset class="section">

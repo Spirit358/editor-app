@@ -19,9 +19,8 @@
     if (text && kind === 'ok') pageMessage.t = setTimeout(function () { NB.say($('page-msg'), ''); }, 7000);
   }
   var cell = function (label, content, cls) {
-    var td = el('td', { 'data-label': label, class: cls || null });
-    (Array.isArray(content) ? content : [content]).forEach(function (c) { if (c != null && c !== '') td.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c))); });
-    return td;
+    var box = el('div', { class: 'cell' }, content);
+    return el('td', { 'data-label': label, class: cls || null }, box);
   };
   var emptyRow = function (cols, text) { return el('tr', null, el('td', { colspan: cols, class: 'muted', text: text })); };
   var daysUntil = function (iso) { return Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(NB.today() + 'T00:00:00Z')) / 86400000); };
@@ -133,7 +132,7 @@
       });
       body.appendChild(el('tr', { class: d.active ? null : 'is-off' },
         cell('Call sign', el('b', { text: d.callsign })),
-        cell('Name', [d.name, d.phone ? el('div', { class: 'small muted', text: NB.phone(d.phone) }) : null]),
+        cell('Name', [d.name, d.phone ? el('div', { class: 'small muted nowrap', text: NB.phone(d.phone) }) : null]),
         cell('Vehicle', v ? [v.reg, el('div', { class: 'small muted', text: [v.colour, v.make_model].filter(Boolean).join(' ') + ' · ' + NB.vehicle(v.type) })] : el('span', { class: 'flag-bad', text: 'No vehicle' })),
         cell('Commission', d.commission_percent + '%', 'r'),
         cell('Status', [status].concat(problems)),
@@ -192,7 +191,8 @@
     sel.appendChild(el('option', { value: '', text: 'No vehicle' }));
     data.vehicles.forEach(function (v) { sel.appendChild(el('option', { value: v.id, text: vehicleWords(v) + ' · ' + NB.vehicle(v.type) })); });
     sel.value = d && d.vehicle_id ? String(d.vehicle_id) : '';
-    $('d-commission').value = d ? d.commission_percent : 15;
+    $('d-commission').value = d ? d.commission_percent : '';
+    $('d-commission-hint').hidden = !!d;
     $('d-active-row').hidden = !d;
     $('d-active').checked = d ? d.active : true;
     driverDocs.set(d ? d.documents : []);
@@ -204,14 +204,15 @@
   $('driver-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var say = function (text, box) { NB.say($('driver-msg'), text); if (box) box.focus(); };
-    var d = editingDriver, body, pin = $('d-pin').value.trim(), commission = Number($('d-commission').value);
-    try { body = { name: $('d-name').value.trim(), phone: $('d-phone').value.trim(), vehicle_id: $('d-vehicle').value ? Number($('d-vehicle').value) : null, commission_percent: commission, documents: driverDocs.get() }; }
+    var d = editingDriver, body, pin = $('d-pin').value.trim(), typedCommission = $('d-commission').value.trim(), commission = Number(typedCommission);
+    try { body = { name: $('d-name').value.trim(), phone: $('d-phone').value.trim(), vehicle_id: $('d-vehicle').value ? Number($('d-vehicle').value) : null, documents: driverDocs.get() }; }
     catch (err) { return say(err.message); }
     if (!d && !/^[A-Za-z0-9]{1,8}$/.test($('d-callsign').value.trim())) return say('A call sign is 1 to 8 letters or numbers.', $('d-callsign'));
     if (!body.name) return say('The driver needs a name.', $('d-name'));
     if (body.phone && !validPhone(body.phone)) return say('Type a UK phone number, or leave it empty.', $('d-phone'));
     if ((!d || pin) && !/^\d{4,8}$/.test(pin)) return say('The PIN must be 4 to 8 digits.', $('d-pin'));
-    if ($('d-commission').value === '' || !(commission >= 0 && commission <= 50)) return say('Commission must be between 0 and 50 percent.', $('d-commission'));
+    if ((d && typedCommission === '') || !(commission >= 0 && commission <= 50)) return say('Commission must be between 0 and 50 percent.', $('d-commission'));
+    if (typedCommission !== '') body.commission_percent = commission; // left empty for a new driver, the firm's usual rate is used
     if (pin) body.pin = pin;
     if (d) body.active = $('d-active').checked; else body.callsign = $('d-callsign').value.trim().toUpperCase();
     NB.busy($('driver-save'), function () {
@@ -274,7 +275,7 @@
       el('tbody', null, inv.lines.map(function (l) {
         return el('tr', null, cell('Date', NB.niceDate(l.date)), cell('Booking', l.ref), cell('Passenger', l.passenger), cell('Journey', l.journey), cell('Amount', money(l.amount), 'r'));
       })),
-      el('tfoot', null, el('tr', null, el('td', { colspan: 4, 'data-label': '', text: 'Total' }), el('td', { class: 'r', 'data-label': 'Total', text: money(inv.total) })))
+      el('tfoot', null, el('tr', null, el('td', { colspan: 4, class: 'only-wide', text: 'Total' }), el('td', { class: 'r', 'data-label': 'Total', text: money(inv.total) })))
     ));
   }
   var invoiceHead = function (inv) { return 'Invoice ' + inv.id + ' · ' + inv.account_name + ' · ' + NB.niceDate(inv.from) + ' to ' + NB.niceDate(inv.to); };
@@ -375,7 +376,7 @@
     ['night.multiplier', 'The night rate'], ['night.from', 'The hour the night rate starts'], ['night.to', 'The hour the night rate ends'],
     ['waiting.free_minutes', 'Free waiting minutes'], ['waiting.per_minute', 'The waiting charge per minute'],
     ['airport_pickup_fee', 'The airport pickup fee'], ['cancellation_fee', 'The cancellation fee'], ['minimum_fare', 'The minimum fare'], ['flag_fall', 'The starting charge'], ['per_mile', 'The price per mile'],
-    ['busy_multiplier', 'The busy uplift'], ['busy_cap', 'The highest busy uplift'], ['special_dates', 'Special dates'], ['fixed_fares', 'Fixed fares'], ['(YYYY-MM-DD)', '']
+    ['busy_multiplier', 'The busy uplift'], ['busy_cap', 'The highest busy uplift'], ['special_dates needs', 'Each special date needs'], ['fixed_fares needs from, to and', 'Each fixed fare needs a “from” area, a “to” area and'], ['special_dates', 'Special dates'], ['fixed_fares', 'Fixed fares'], [' (YYYY-MM-DD)', ''], [' multiplier', ' rate']
   ];
   var plainSettings = function (text) { SETTING_NAMES.forEach(function (p) { text = text.split(p[0]).join(p[1]); }); return text; };
 
@@ -468,16 +469,18 @@
   });
 
   // ---- Reports -----------------------------------------------------------------------------------------------
-  function barChart(byHour, title) {
-    var W = 720, H = 270, L = 42, R = 10, T = 44, B = 46;
-    var pw = W - L - R, ph = H - T - B, band = pw / 24, bw = Math.min(20, band - 6);
+  function barChart(byHour, period, width) {
+    var W = Math.max(300, Math.min(760, Math.round(width))), narrow = W < 520;
+    var H = narrow ? 290 : 310, L = 38, R = 8, T = 78, B = 48;
+    var pw = W - L - R, ph = H - T - B, band = pw / 24, bw = Math.max(4, Math.min(20, band - (narrow ? 3 : 6)));
     var max = Math.max.apply(null, byHour.concat([0]));
     var step = max <= 5 ? 1 : max <= 10 ? 2 : max <= 25 ? 5 : max <= 50 ? 10 : max <= 100 ? 20 : Math.pow(10, Math.floor(Math.log10(max))) / 2;
     var top = Math.max(step * 2, Math.ceil(max / step) * step);
     var y = function (v) { return T + ph - (v / top) * ph; };
-    var chart = svg('svg', { class: 'chart', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': title + '. ' + (max ? 'The busiest hour had ' + max + (max === 1 ? ' booking.' : ' bookings.') : 'There were no bookings.') });
-    chart.appendChild(svg('text', { class: 'title', x: L, y: 16, text: title }));
-    chart.appendChild(svg('text', { x: L, y: 34, text: 'Number of bookings' }));
+    var chart = svg('svg', { class: 'chart', width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'group', 'aria-label': 'Bar chart: bookings by hour of the day, ' + period + '. ' + (max ? 'The busiest hour had ' + max + (max === 1 ? ' booking.' : ' bookings.') : 'There were no bookings.') + ' Use the left and right arrow keys to move between hours.' });
+    chart.appendChild(svg('text', { class: 'title', x: 0, y: 16, text: 'Bookings by hour of the day' }));
+    chart.appendChild(svg('text', { x: 0, y: 35, text: period }));
+    chart.appendChild(svg('text', { x: 0, y: T - 14, text: 'Number of bookings' }));
     for (var v = 0; v <= top; v += step) {
       chart.appendChild(svg('line', { class: v ? 'grid' : 'axis', x1: L, x2: W - R, y1: y(v), y2: y(v) }));
       chart.appendChild(svg('text', { x: L - 7, y: y(v) + 4, 'text-anchor': 'end', text: v }));
@@ -487,7 +490,12 @@
       var cx = L + band * h + band / 2, hh = (h < 10 ? '0' : '') + h;
       var words = hh + ':00 to ' + hh + ':59 – ' + n + (n === 1 ? ' booking' : ' bookings');
       var hit = svg('rect', { class: 'hit', x: L + band * h, y: T, width: band, height: ph, tabindex: h === 0 ? 0 : -1, role: 'img', 'aria-label': words });
-      var show = function () { tip.textContent = words; tip.style.left = (cx / W * 100) + '%'; tip.style.top = (y(n) / H * 100) + '%'; tip.hidden = false; };
+      var show = function () {
+        tip.textContent = words;
+        tip.style.left = Math.min(W - 80, Math.max(80, cx)) + 'px';
+        tip.style.top = y(n) + 'px';
+        tip.hidden = false;
+      };
       var hide = function () { tip.hidden = true; };
       hit.addEventListener('mouseenter', show);
       hit.addEventListener('mouseleave', hide);
@@ -505,12 +513,21 @@
         chart.appendChild(svg('path', { class: 'bar', d: 'M' + x0 + ',' + y(0) + ' V' + (y0 + r) + ' Q' + x0 + ',' + y0 + ' ' + (x0 + r) + ',' + y0 + ' H' + (x0 + bw - r) + ' Q' + (x0 + bw) + ',' + y0 + ' ' + (x0 + bw) + ',' + (y0 + r) + ' V' + y(0) + ' Z' }));
       } else chart.appendChild(svg('g'));
       if (n > 0 && h === peak) chart.appendChild(svg('text', { class: 'val', x: cx, y: y(n) - 5, 'text-anchor': 'middle', text: n }));
-      chart.appendChild(svg('text', { x: cx, y: H - B + 16, 'text-anchor': 'middle', text: hh }));
+      if (!narrow || h % 3 === 0) chart.appendChild(svg('text', { x: cx, y: H - B + 16, 'text-anchor': 'middle', text: hh }));
     });
-    chart.appendChild(svg('text', { x: L + pw / 2, y: H - 8, 'text-anchor': 'middle', text: 'Hour of the day the car was wanted (UK time, 24-hour)' }));
+    chart.appendChild(svg('text', { x: L + pw / 2, y: H - 8, 'text-anchor': 'middle', text: narrow ? 'Hour the car was wanted (UK time)' : 'Hour of the day the car was wanted (UK time, 24-hour)' }));
     if (!max) chart.appendChild(svg('text', { x: L + pw / 2, y: T + ph / 2, 'text-anchor': 'middle', text: 'No bookings in these dates' }));
     return chart;
   }
+  var lastChart = null;
+  function drawChart() {
+    if (!lastChart) return;
+    var wrap = $('chart-wrap');
+    Array.prototype.slice.call(wrap.querySelectorAll('svg')).forEach(function (s) { s.remove(); });
+    $('chart-tip').hidden = true;
+    wrap.insertBefore(barChart(lastChart.byHour, lastChart.period, wrap.clientWidth || 720), wrap.firstChild);
+  }
+  window.addEventListener('resize', function () { clearTimeout(drawChart.t); drawChart.t = setTimeout(drawChart, 150); });
   var SOURCES = { controller: 'controller', web: 'website', 'ai-phone': 'phone line', partner: 'partner system', demo: 'demo passengers' };
   function runReport() {
     var from = $('rep-from').value, to = $('rep-to').value;
@@ -532,13 +549,12 @@
         });
         var src = Object.keys(r.by_source).map(function (k) { return r.by_source[k] + ' from ' + (SOURCES[k] || k); });
         $('report-sources').textContent = src.length ? 'Where bookings came from: ' + src.join(', ') + '.' : '';
-        var wrap = $('chart-wrap');
-        Array.prototype.slice.call(wrap.querySelectorAll('svg')).forEach(function (s) { s.remove(); });
-        wrap.insertBefore(barChart(r.by_hour, 'Bookings by hour, ' + period), wrap.firstChild);
         var table = NB.clear($('hour-table'));
         table.appendChild(el('thead', null, el('tr', null, el('th', { text: 'Hour' }), el('th', { class: 'r', text: 'Bookings' }))));
         table.appendChild(el('tbody', null, r.by_hour.map(function (n, h) { var hh = (h < 10 ? '0' : '') + h; return el('tr', null, el('td', { text: hh + ':00 to ' + hh + ':59' }), el('td', { class: 'r', text: n })); })));
         $('report-card').hidden = false;
+        lastChart = { byHour: r.by_hour, period: period };
+        drawChart();
 
         var body = NB.clear($('statements-body'));
         st.forEach(function (s) {

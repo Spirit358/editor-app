@@ -20,7 +20,7 @@ export function seedDemoData(): void {
   const pin = store.hashPin("1234");
   DRIVERS.forEach(([name, model, type, colour], i) => {
     const n = String(i + 1).padStart(2, "0");
-    const v = store.saveVehicle({ reg: `DEMO ${n}`, make_model: model, colour, type, seats: type === "mpv" ? 7 : 4, documents: [{ kind: "MOT", expires: inDays(40 + i * 9) }, { kind: "insurance", expires: inDays(60 + i * 5) }, { kind: "council plate", expires: inDays(120 + i * 3) }] });
+    const v = store.saveVehicle({ reg: `DEMO ${n}`, make_model: model, colour, type, seats: type === "mpv" ? 6 : 4, documents: [{ kind: "MOT", expires: inDays(40 + i * 9) }, { kind: "insurance", expires: inDays(60 + i * 5) }, { kind: "council plate", expires: inDays(120 + i * 3) }] });
     store.saveDriver({
       callsign: `D${n}`, name: `${name} (demo)`, phone: `+4477009001${n}`, pin_hash: pin, token_hash: "", vehicle_id: v.id, active: true, commission_percent: config.commissionPercent,
       status: "off", lat: null, lng: null, pos_at: null, idle_since: now(), auto_accept: false, demo: true,

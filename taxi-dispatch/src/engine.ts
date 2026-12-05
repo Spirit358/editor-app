@@ -130,7 +130,7 @@ export function createBooking(i: NewBooking): Booking {
   const phone = normalisePhone(i.phone);
   if (!phone) throw new Refused("A UK phone number is needed for the booking.");
   const passengers = Math.round(Number(i.passengers) || 1);
-  if (passengers < 1 || passengers > 8) throw new Refused("We can carry 1 to 8 passengers in one vehicle.");
+  if (passengers < 1 || passengers > 6) throw new Refused("We can carry 1 to 6 passengers in one vehicle. For a bigger party, book two.");
   // More than four people need the larger vehicle, whatever was asked for.
   const vehicle_type: VehicleType = passengers > 4 && (i.vehicle_type === "saloon" || i.vehicle_type === "estate") ? "mpv" : i.vehicle_type;
   if (!["cash", "card_in_car", "account"].includes(i.payment)) throw new Refused("Payment must be cash, card in the car, or account.");
@@ -346,6 +346,13 @@ export function etaFor(b: Booking): number | null {
   return b.eta_at && (b.status === "assigned" || b.status === "offered") ? Math.max(1, Math.ceil((b.eta_at - now()) / 60_000)) : null;
 }
 
+/** The dispatch rule, said the way a controller would say it. */
+export function ruleInWords(): string {
+  const r = config.rule;
+  const base = { nearest: "nearest car", zone_queue: "longest-waiting driver in the zone", plot_queue: "longest-waiting driver nearby", eta_loaded: "nearest car, with a head start for drivers who have waited", batch: `best match across all cars, every ${r.batchSeconds} seconds` }[r.kind];
+  return base + (r.chainMinutes > 0 ? ", including cars about to drop off" : "");
+}
+
 export function board() {
   const t = now();
   const drivers = store.listDrivers().map((d) => {
@@ -374,7 +381,7 @@ export function board() {
   return {
     now: t,
     operator: config.operatorName,
-    rule: config.rule.name,
+    rule: ruleInWords(),
     busy_multiplier: store.getTariff().busy_multiplier,
     bookings: store.activeBookings().map((b) => ({ ...b, eta_minutes: etaFor(b), track_token: undefined })),
     recent: store.recentFinished(25).map((b) => ({ ...b, track_token: undefined })),
@@ -391,8 +398,19 @@ export function board() {
 }
 
 // ---- Money ---------------------------------------------------------------------------------------
+const realDate = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
+/** Refuses dates that are not real days, or are the wrong way round. */
+export function checkDates(from: string, to: string): void {
+  let ok = false;
+  try {
+    ok = realDate(from) && realDate(to) && from <= to;
+  } catch {
+    ok = false; // not a date at all
+  }
+  if (!ok) throw new Refused("Give the dates as YYYY-MM-DD, with the start on or before the end.");
+}
 const dayRange = (from: string, to: string) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) throw new Refused("Give the dates as YYYY-MM-DD, with the start on or before the end.");
+  checkDates(from, to);
   const all = store.bookingsBetween(Date.parse(`${from}T00:00:00Z`) - 3_600_000, Date.parse(`${to}T00:00:00Z`) + 25 * 3_600_000);
   return all.filter((b) => store.today(b.due_at) >= from && store.today(b.due_at) <= to);
 };

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d4f91">
+<title>Book a car</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="phone">
+<div id="conn" class="conn" role="status" hidden>Lost connection, retrying…</div>
+<header class="phone-head">
+  <img src="/icon.svg" alt="">
+  <div>
+    <h1 id="operator">Book a car</h1>
+    <p id="strap">Book a car</p>
+  </div>
+</header>
+
+<main class="phone-main">
+  <!-- Booking form -->
+  <form class="card" id="book-view" novalidate hidden>
+    <h2>Where are you going?</h2>
+    <div class="field">
+      <label for="pickup">Pick me up from</label>
+      <input id="pickup" type="text" aria-describedby="pickup-hint" enterkeyhint="search">
+      <p class="hint" id="pickup-hint">A well-known place, or a house number and full postcode.</p>
+    </div>
+    <div class="field">
+      <label for="dropoff">Take me to</label>
+      <input id="dropoff" type="text" aria-describedby="dropoff-hint" enterkeyhint="search">
+      <p class="hint" id="dropoff-hint">A well-known place, or a house number and full postcode.</p>
+    </div>
+    <fieldset>
+      <legend>When</legend>
+      <div class="seg">
+        <label><input type="radio" name="when" id="when-now" value="now" checked><span>Now</span></label>
+        <label><input type="radio" name="when" id="when-later" value="later"><span>Later</span></label>
+      </div>
+      <div class="field-row gap-top" id="later-row" hidden>
+        <div class="field"><label for="date">Date</label><input id="date" type="date"></div>
+        <div class="field"><label for="time">Time</label><input id="time" type="time"></div>
+      </div>
+    </fieldset>
+    <div class="field-row">
+      <div class="field">
+        <label for="vehicle">Car</label>
+        <select id="vehicle">
+          <option value="saloon">Standard car</option>
+          <option value="estate">Estate</option>
+          <option value="mpv">6-seater</option>
+          <option value="wav">Wheelchair accessible</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="passengers">Passengers</label>
+        <select id="passengers">
+          <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option>
+        </select>
+      </div>
+    </div>
+    <p id="vehicle-note" class="hint" hidden>More than 4 passengers need the 6-seater, so that is what we will price and send.</p>
+
+    <button class="btn btn-big" id="price-btn" type="submit">See price</button>
+    <div id="quote" class="quote" aria-live="polite" hidden>
+      <div class="quote-fare" id="quote-fare"></div>
+      <ul class="quote-lines" id="quote-lines"></ul>
+      <p class="quote-eta" id="quote-eta"></p>
+    </div>
+
+    <div class="section">
+      <h2>Your details</h2>
+      <div class="field gap-top">
+        <label for="name">Your name</label>
+        <input id="name" type="text" maxlength="80" autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="phone">Mobile number</label>
+        <input id="phone" type="tel" inputmode="tel" autocomplete="tel" aria-describedby="phone-hint">
+        <p class="hint" id="phone-hint">So the driver can reach you.</p>
+      </div>
+      <fieldset>
+        <legend>How will you pay?</legend>
+        <div class="seg">
+          <label><input type="radio" name="payment" id="pay-cash" value="cash" checked><span>Cash</span></label>
+          <label><input type="radio" name="payment" id="pay-card" value="card_in_car"><span>Card in the car</span></label>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="notes">Anything the driver should know? (optional)</label>
+        <textarea id="notes" maxlength="300" rows="2"></textarea>
+      </div>
+    </div>
+    <p id="form-msg" class="msg msg-error" role="alert" hidden></p>
+    <button class="btn btn-primary btn-big" id="book-btn" type="button" disabled>Book</button>
+    <p id="book-hint" class="hint center gap-top">See the price first, then book.</p>
+  </form>
+
+  <!-- Following a booking -->
+  <section class="card" id="track-view" aria-labelledby="track-title" hidden>
+    <h2><span id="track-title">Your booking</span> <span class="ref-box" id="track-ref"></span></h2>
+    <p class="track-status" id="track-status" role="status">Finding your booking…</p>
+    <p class="track-eta" id="track-eta"></p>
+    <div class="section" id="track-driver" hidden>
+      <h3>Your driver</h3>
+      <dl class="kv">
+        <dt>Name</dt><dd id="driver-name"></dd>
+        <dt>Car</dt><dd id="driver-car"></dd>
+        <dt>Registration</dt><dd id="driver-reg" class="ref-box"></dd>
+      </dl>
+    </div>
+    <div class="section" id="track-facts">
+      <dl class="kv">
+        <dt>From</dt><dd id="track-pickup"></dd>
+        <dt>To</dt><dd id="track-dropoff"></dd>
+        <dt>When</dt><dd id="track-when"></dd>
+        <dt>Fare</dt><dd id="track-fare"></dd>
+      </dl>
+    </div>
+    <p id="track-msg" class="msg msg-error" role="alert" hidden></p>
+    <div class="vstack">
+      <button class="btn btn-big" id="cancel-btn" type="button" hidden>Cancel this booking</button>
+      <button class="btn btn-primary btn-big" id="again-btn" type="button" hidden>Book another car</button>
+    </div>
+    <p class="hint center gap-top" id="track-hint">Keep this page open to follow your car. You can also save or share this page’s link to come back to it.</p>
+  </section>
+</main>
+
+<dialog id="cancel-dialog" aria-labelledby="cancel-title">
+  <div class="dialog-body">
+    <h2 id="cancel-title">Cancel this booking?</h2>
+    <p>Your car will not come.</p>
+    <p id="cancel-msg" class="msg msg-error" role="alert" hidden></p>
+    <div class="btn-row split">
+      <button class="btn btn-big" type="button" data-close>No, keep it</button>
+      <button class="btn btn-danger btn-big" id="cancel-yes" type="button">Yes, cancel</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="/common.js"></script>
+<script src="/book.js"></script>
+</body>
+</html>

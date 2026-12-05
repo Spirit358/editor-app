@@ -286,7 +286,9 @@
 
   // ---- Recently finished -------------------------------------------------------------------------
   function renderRecent() {
-    NB.sync($('recent'), board.recent, function (b) { return b.ref; }, function (b) {
+    var finished = function (b) { return b.completed_at || b.cancelled_at || b.created_at; };
+    var list = board.recent.slice().sort(function (a, b) { return finished(b) - finished(a); });
+    NB.sync($('recent'), list, function (b) { return b.ref; }, function (b) {
       var li = el('li');
       li._p = { time: el('span', { class: 'num muted' }), what: el('span'), fare: el('span', { class: 'num' }), route: el('div', { class: 'route' }) };
       li.appendChild(el('button', { class: 'linklike num', type: 'button', text: b.ref, title: 'Show details', on: { click: function () { openDetails(b.ref); } } }));
@@ -296,7 +298,7 @@
       li.appendChild(li._p.route);
       return li;
     }, function (li, b) {
-      setText(li._p.time, NB.clock(b.completed_at || b.cancelled_at || b.created_at));
+      setText(li._p.time, NB.clock(finished(b)));
       setText(li._p.what, statusWords(b) + (b.driver_id && b.status !== 'cancelled' ? ' · ' + callsign(b.driver_id) : ''));
       setText(li._p.fare, b.status === 'completed' ? money(b.fare + b.waiting_charge) : '');
       setText(li._p.route, b.passenger_name + ' · ' + routeLine(b));

@@ -17,6 +17,14 @@ It is our own system. It does the same kinds of job as the dispatch products fir
 | Phone line connection | Lets the AI phone line (`../taxi-voice-demo`) price and book straight into this system | `/partner` ([guide](docs/PARTNER-API.md)) |
 | Test bench | Compares dispatch rules over pretend days, or a firm's real bookings | `npm run backtest` ([results](docs/BACKTEST.md)) |
 
+## What it looks like
+
+The controller's screen with the pretend fleet running, and the driver app part-way through a job (all names and numbers are made up):
+
+![Controller's screen: new booking form, live jobs, map and drivers](docs/screenshots/controller.png)
+
+<img src="docs/screenshots/driver-app.png" alt="Driver app on a phone: the current job, with the passenger, pickup, drop-off and fare" width="320">
+
 ## Try it
 
 You need [Node.js](https://nodejs.org) version 22.13 or newer.
@@ -75,7 +83,7 @@ The file needs the columns `requested_at, pickup_at, pickup_lat, pickup_lng, dro
 
 ## What it does
 
-**Bookings.** Now or up to 90 days ahead; four vehicle types (standard, estate, six-seater, wheelchair accessible); cash, card in the car, or on account; notes for the driver. A party of five or more is given a six-seater automatically. A customer is remembered by phone number.
+**Bookings.** Now or up to 90 days ahead; four vehicle types (standard, estate, six-seater, wheelchair accessible); cash, card in the car, or on account; notes for the driver. A party of five or six is given a six-seater automatically; six is the most one booking can carry. A customer is remembered by phone number.
 
 **Fares.** Flag fall plus a price per mile, a minimum fare, night rate, special days (Christmas Day and so on), fixed prices between areas (for example city centre to the airport), an airport pickup fee, a multiplier for larger vehicles, account discounts, a waiting charge after five free minutes, and a busy uplift the controller can switch on, with a cap. Every quote comes with a line-by-line breakdown. The office can change all of it without a programmer.
 
@@ -94,7 +102,7 @@ The AI phone line in `../taxi-voice-demo` connects with three settings and no co
 ## Security
 
 - The controller and office screens need the password in `ADMIN_PASSWORD`. With no password set they only open on the computer the system runs on.
-- Each driver logs in with their call sign and a PIN. PINs are stored scrambled. Six wrong tries locks that call sign out for 15 minutes. Resetting a PIN signs the driver out everywhere.
+- Each driver logs in with their call sign and a PIN. PINs are stored scrambled. Six wrong tries locks that call sign out for 15 minutes (correct logins never count). Resetting a PIN signs the driver out everywhere.
 - A passenger follows their booking with a secret link; a booking reference alone shows nothing.
 - The phone line needs its own key, and can only cancel a booking from the phone number that made it.
 - Login, PIN, search, quote and booking requests are rate-limited (a passenger connection can make 10 bookings an hour).

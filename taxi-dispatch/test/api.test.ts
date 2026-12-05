@@ -140,7 +140,7 @@ test("the controller logs in with the password", async () => {
   const board = await ok("GET", "/api/board", { cookie: staff });
   assert.equal(board.operator, "Northbank Cars");
   assert.equal(board.drivers.length, 20);
-  assert.equal(board.rule, "Chosen blend");
+  assert.equal(board.rule, "best match across all cars, every 20 seconds, including cars about to drop off");
   assert.ok(board.zones.length > 20);
   assert.equal((await call("GET", "/", { cookie: staff })).status === 302, false, "once logged in, the controller's screen is no longer redirected");
 });
@@ -163,7 +163,7 @@ test("bad requests are turned away with a reason, not a crash", async () => {
   await refused(400, "POST", "/api/quote", { cookie: staff, body: { ...trip, pickup_at: clock - 3_600_000 } }, /already passed/);
   await refused(400, "POST", "/api/quote", { cookie: staff, body: { ...trip, pickup_at: clock + 100 * 86_400_000 } }, /90 days/);
   await refused(400, "POST", "/api/bookings", { cookie: staff, body: { ...trip, ...passenger, phone: "12" } }, /phone number/);
-  await refused(400, "POST", "/api/bookings", { cookie: staff, body: { ...trip, ...passenger, passengers: 12 } }, /1 to 8 passengers/);
+  await refused(400, "POST", "/api/bookings", { cookie: staff, body: { ...trip, ...passenger, passengers: 12 } }, /1 to 6 passengers/);
   await refused(400, "POST", "/api/bookings", { cookie: staff, body: { ...trip, ...passenger, payment: "iou" } }, /Payment must be/);
   await refused(400, "POST", "/api/bookings", { cookie: staff, body: { ...trip, ...passenger, payment: "account" } }, /active account/);
   await refused(404, "GET", "/api/bookings/NB-999999", { cookie: staff });
@@ -231,7 +231,9 @@ test("drivers log in with a call sign and PIN, and must be allowed to work", asy
 
   // Too many wrong PINs locks that call sign out for a while.
   for (let i = 0; i < 6; i++) await refused(401, "POST", "/driver-api/login", { body: { callsign: "D19", pin: "9999" } });
-  await refused(429, "POST", "/driver-api/login", { body: { callsign: "D19", pin: "1234" } }, /Too many attempts/);
+  await refused(429, "POST", "/driver-api/login", { body: { callsign: "D19", pin: "1234" } }, /Too many wrong PINs/);
+  // ...but correct logins never count: a driver can log in as often as they like.
+  for (let i = 0; i < 10; i++) await ok("POST", "/driver-api/login", { body: { callsign: "D18", pin: "1234" } });
 });
 
 test("a job is offered, turned down, times out, and is then given out by hand", async () => {
@@ -576,6 +578,12 @@ test("the office adds a vehicle and a driver, and can suspend them", async () =>
   await refused(401, "POST", "/driver-api/login", { body: { callsign: "T21", pin: "4321" } });
   await ok("POST", "/driver-api/login", { body: { callsign: "T21", pin: "8765" } });
   await refused(404, "PUT", "/api/drivers/9999", { cookie: staff, body: { name: "Ghost" } });
+  // A mistyped phone number is refused, not saved as blank; a vehicle must exist.
+  await refused(400, "PUT", `/api/drivers/${d.id}`, { cookie: staff, body: { phone: "abc" } }, /UK phone number/);
+  assert.equal((await ok("GET", "/api/drivers", { cookie: staff })).drivers.find((x: any) => x.id === d.id).phone, "+447700900321");
+  assert.equal((await ok("PUT", `/api/drivers/${d.id}`, { cookie: staff, body: { phone: "" } })).phone, "", "clearing the number on purpose is allowed");
+  await refused(400, "POST", "/api/drivers", { cookie: staff, body: { callsign: "T22", name: "Probe", pin: "4321", phone: "abc" } }, /UK phone number/);
+  await refused(404, "POST", "/api/drivers", { cookie: staff, body: { callsign: "T22", name: "Probe", pin: "4321", vehicle_id: 9999 } }, /vehicle/);
 });
 
 test("the office changes fares, and the controller can switch on a busy uplift", async () => {
@@ -621,6 +629,8 @@ test("reports add up, and the spreadsheet export cannot run formulas", async () 
   await refused(400, "GET", `/api/report?from=${day}&to=2026-01-01`, { cookie: staff });
   await refused(400, "GET", `/api/bookings.csv?from=${encodeURIComponent('x"\r\ny')}&to=${day}`, { cookie: staff }, /YYYY-MM-DD/);
   await refused(400, "GET", `/api/statements?from=yesterday&to=${day}`, { cookie: staff });
+  await refused(400, "GET", "/api/report?from=2026-13-45&to=2026-13-46", { cookie: staff }, /YYYY-MM-DD/);
+  await refused(400, "GET", "/api/customers/%E0%A4%A", { cookie: staff }, /not valid/);
 
   const csv = await call("GET", `/api/bookings.csv?from=${day}&to=${day}`, { cookie: staff });
   assert.equal(csv.status, 200);

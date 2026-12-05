@@ -45,14 +45,17 @@ const on = (method: string, path: string, door: Door, run: (r: Req) => unknown) 
 const sessions = new Map<string, number>(); // staff session (hashed) -> expiry
 const SESSION_MS = 12 * 3_600_000;
 const attempts = new Map<string, number[]>();
-/** Allows `max` tries per `minutes` for each key. */
+const recentTries = (key: string, minutes: number) => (attempts.get(key) ?? []).filter((x) => now() - x < minutes * 60_000);
+/** Counts this request, and says whether the key has now had more than `max` in `minutes`. For the passenger page. */
 function limited(key: string, max: number, minutes: number): boolean {
-  const t = now();
-  const recent = (attempts.get(key) ?? []).filter((x) => t - x < minutes * 60_000);
-  recent.push(t);
+  const recent = recentTries(key, minutes);
+  recent.push(now());
   attempts.set(key, recent);
   return recent.length > max;
 }
+/** For logins: only wrong guesses count, so people logging in correctly are never locked out by each other. */
+const lockedOut = (key: string, max: number, minutes: number) => recentTries(key, minutes).length >= max;
+const wrongGuess = (key: string) => void attempts.set(key, [...recentTries(key, 60), now()]);
 /** Drops login sessions that have run out and attempt counts older than an hour, so neither list grows for ever. */
 function forgetOld(): void {
   const t = now();
@@ -113,7 +116,7 @@ const wire = (b: Booking) => ({
   created_at: new Date(b.created_at).toISOString(),
 });
 /** What a passenger may see of their own booking. */
-const tracked = (b: Booking) => ({ ref: b.ref, status: b.status, pickup: b.pickup.label, dropoff: b.dropoff.label, pickup_at: b.prebooked ? b.due_at : null, fare: b.fare, waiting_charge: b.waiting_charge, eta_minutes: engine.etaFor(b), driver: driverCard(b), can_cancel: ["booked", "offered", "assigned", "arrived"].includes(b.status) });
+const tracked = (b: Booking) => ({ ref: b.ref, status: b.status, pickup: b.pickup.label, dropoff: b.dropoff.label, pickup_at: b.prebooked ? b.due_at : null, fare: b.fare, waiting_charge: b.waiting_charge, payment: b.payment, eta_minutes: engine.etaFor(b), driver: driverCard(b), can_cancel: ["booked", "offered", "assigned", "arrived"].includes(b.status) });
 
 const when = (v: unknown): number | null => {
   if (v == null || v === "") return null;
@@ -130,9 +133,12 @@ const found = <T,>(x: T | null | undefined, what = "That record"): T => {
 
 // ---- Staff: login ------------------------------------------------------------------------------
 on("POST", "/api/login", "open", ({ body, res, ip }) => {
-  if (limited(`login:${ip}`, 8, 15)) throw new HttpError(429, "Too many attempts. Wait 15 minutes and try again.");
+  if (lockedOut(`login:${ip}`, 8, 15)) throw new HttpError(429, "Too many wrong passwords. Wait 15 minutes and try again.");
   if (!config.adminPassword) throw new HttpError(401, "No staff password has been set on this system yet. Whoever runs it needs to set ADMIN_PASSWORD.");
-  if (!store.sameSecret(String(body?.password ?? ""), config.adminPassword)) throw new HttpError(401, "Wrong password.");
+  if (!store.sameSecret(String(body?.password ?? ""), config.adminPassword)) {
+    wrongGuess(`login:${ip}`);
+    throw new HttpError(401, "Wrong password.");
+  }
   const token = store.newToken();
   sessions.set(store.sha(token), now() + SESSION_MS);
   res.setHeader("set-cookie", `sid=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_MS / 1000}${config.publicUrl.startsWith("https") ? "; Secure" : ""}`);
@@ -147,7 +153,7 @@ on("POST", "/api/logout", "open", ({ req, res }) => {
 // ---- Staff: the controller's screen --------------------------------------------------------------
 on("GET", "/api/board", "staff", () => ({ ...engine.board(), zones: ZONES.map((z) => ({ id: z.id, name: z.name, lat: z.lat, lng: z.lng })), accounts: store.listAccounts().filter((a) => a.active) }));
 on("GET", "/api/places", "staff", async ({ url }) => ({ places: await findAddress(url.searchParams.get("q") ?? "") }));
-on("GET", "/api/customers/:phone", "staff", ({ params }) => found(store.getCustomer(normalisePhone(decodeURIComponent(params[0]))), "That customer"));
+on("GET", "/api/customers/:phone", "staff", ({ params }) => found(store.getCustomer(normalisePhone(params[0])), "That customer"));
 on("POST", "/api/quote", "staff", ({ body }) => engine.quoteJourney(journey(body)));
 on("POST", "/api/bookings", "staff", ({ body }) => engine.createBooking(newBooking(body, "controller")));
 on("GET", "/api/bookings/:ref", "staff", ({ params }) => {
@@ -175,6 +181,13 @@ on("PUT", "/api/tariff", "staff", ({ body }) => {
 });
 const docs = (v: unknown) => (Array.isArray(v) ? v : []).filter((d) => d && typeof d.kind === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.expires)).map((d) => ({ kind: String(d.kind).slice(0, 40), expires: d.expires }));
 const text = (v: unknown, n = 80) => String(v ?? "").trim().slice(0, n);
+/** A phone number typed by the office: empty is allowed, but something that is not a UK number is a mistake. */
+const officePhone = (v: unknown): string => {
+  if (!text(v)) return "";
+  const phone = normalisePhone(v);
+  if (!phone) throw new Refused("That does not look like a UK phone number.");
+  return phone;
+};
 
 on("GET", "/api/drivers", "staff", () => ({ drivers: store.listDrivers().map(publicDriver), vehicles: store.listVehicles() }));
 on("POST", "/api/drivers", "staff", ({ body }) => {
@@ -185,12 +198,13 @@ on("POST", "/api/drivers", "staff", ({ body }) => {
   if (!text(body?.name)) throw new Refused("The driver needs a name.");
   const commission = Number(body?.commission_percent ?? config.commissionPercent);
   if (!(commission >= 0 && commission <= 50)) throw new Refused("Commission must be between 0 and 50 percent.");
-  return publicDriver(store.saveDriver({ callsign, name: text(body.name), phone: normalisePhone(body?.phone), pin_hash: store.hashPin(String(body.pin)), token_hash: "", vehicle_id: body?.vehicle_id ? Number(body.vehicle_id) : null, active: true, commission_percent: commission, status: "off", lat: null, lng: null, pos_at: null, idle_since: now(), auto_accept: !!body?.auto_accept, demo: false, documents: docs(body?.documents) }));
+  const vehicle_id = body?.vehicle_id ? found(store.getVehicle(Number(body.vehicle_id)), "That vehicle").id : null;
+  return publicDriver(store.saveDriver({ callsign, name: text(body.name), phone: officePhone(body?.phone), pin_hash: store.hashPin(String(body.pin)), token_hash: "", vehicle_id, active: true, commission_percent: commission, status: "off", lat: null, lng: null, pos_at: null, idle_since: now(), auto_accept: !!body?.auto_accept, demo: false, documents: docs(body?.documents) }));
 });
 on("PUT", "/api/drivers/:id", "staff", ({ params, body }) => {
   const d = found(store.getDriver(Number(params[0])), "That driver");
   if (body?.name !== undefined) d.name = text(body.name) || d.name;
-  if (body?.phone !== undefined) d.phone = normalisePhone(body.phone);
+  if (body?.phone !== undefined) d.phone = officePhone(body.phone);
   if (body?.vehicle_id !== undefined) d.vehicle_id = body.vehicle_id ? found(store.getVehicle(Number(body.vehicle_id)), "That vehicle").id : null;
   if (body?.active !== undefined) d.active = !!body.active;
   if (body?.auto_accept !== undefined) d.auto_accept = !!body.auto_accept;
@@ -245,7 +259,7 @@ on("PUT", "/api/accounts/:id", "staff", ({ params, body }) => {
 on("POST", "/api/invoices", "staff", ({ body }) => engine.createInvoice(Number(body?.account_id), String(body?.from ?? ""), String(body?.to ?? "")));
 const range = (url: URL) => {
   const [from, to] = [url.searchParams.get("from") || store.today(), url.searchParams.get("to") || store.today()];
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) throw new Refused("Give the dates as YYYY-MM-DD, with the start on or before the end.");
+  engine.checkDates(from, to);
   return [from, to] as const;
 };
 on("GET", "/api/report", "staff", ({ url }) => engine.report(...range(url)));
@@ -269,7 +283,7 @@ on("GET", "/api/bookings.csv", "staff", ({ url, res }) => {
 // ---- Drivers -------------------------------------------------------------------------------------
 const driverView = (d: Driver) => {
   const jobs = store.bookingsForDriver(d.id);
-  const job = (b?: Booking) => b && { ref: b.ref, status: b.status, passenger_name: b.passenger_name, phone: b.phone, pickup: b.pickup, dropoff: b.dropoff, pickup_at: b.prebooked ? b.due_at : null, passengers: b.passengers, payment: b.payment, fare: b.fare, notes: b.notes, arrived_at: b.arrived_at, due_at: b.due_at };
+  const job = (b?: Booking) => b && { ref: b.ref, status: b.status, passenger_name: b.passenger_name, phone: b.phone, pickup: b.pickup, dropoff: b.dropoff, pickup_at: b.prebooked ? b.due_at : null, passengers: b.passengers, payment: b.payment, fare: b.fare, waiting_charge: b.waiting_charge, notes: b.notes, arrived_at: b.arrived_at, due_at: b.due_at };
   const offer = jobs.find((b) => b.status === "offered");
   const current = jobs.find((b) => b.status === "on_board") ?? jobs.find((b) => b.status === "arrived") ?? jobs.find((b) => b.status === "assigned");
   const day = store.today();
@@ -288,9 +302,12 @@ const driverView = (d: Driver) => {
 };
 on("POST", "/driver-api/login", "open", ({ body, ip }) => {
   const callsign = text(body?.callsign, 8).toUpperCase();
-  if (limited(`pin:${callsign}:${ip}`, 6, 15)) throw new HttpError(429, "Too many attempts. Wait 15 minutes, or ask the office to reset your PIN.");
+  if (lockedOut(`pin:${callsign}:${ip}`, 6, 15)) throw new HttpError(429, "Too many wrong PINs. Wait 15 minutes, or ask the office to reset your PIN.");
   const d = store.driverByCallsign(callsign);
-  if (!d || !store.checkPin(String(body?.pin ?? ""), d.pin_hash)) throw new HttpError(401, "Wrong call sign or PIN.");
+  if (!d || !store.checkPin(String(body?.pin ?? ""), d.pin_hash)) {
+    wrongGuess(`pin:${callsign}:${ip}`);
+    throw new HttpError(401, "Wrong call sign or PIN.");
+  }
   const token = store.newToken();
   d.token_hash = store.sha(token);
   store.saveDriver(d);
@@ -331,7 +348,7 @@ on("GET", "/public/places", "public", async ({ url, ip }) => {
 on("POST", "/public/quote", "public", ({ body, ip }) => {
   if (limited(`quote:${ip}`, 60, 10)) throw new HttpError(429, "Too many requests. Try again in a few minutes.");
   const q = engine.quoteJourney({ ...journey(body), account_id: null });
-  return { fare: q.fare, lines: q.lines, miles: q.miles, eta_minutes: q.eta_minutes };
+  return { fare: q.fare, lines: q.lines, miles: q.miles, eta_minutes: q.eta_minutes, prebooked: q.prebooked, at: q.at };
 });
 on("POST", "/public/bookings", "public", ({ body, ip }) => {
   if (limited(`book:${ip}`, 10, 60)) throw new HttpError(429, "Too many bookings from this connection. Please ring us instead.");
@@ -349,7 +366,7 @@ on("POST", "/public/track/:ref/cancel", "public", ({ params, url }) => tracked(e
 
 // ---- Other systems (the AI phone line) -------------------------------------------------------------------
 on("GET", "/partner/callers/:phone", "partner", ({ params }) => {
-  const c = found(store.getCustomer(normalisePhone(decodeURIComponent(params[0]))), "That caller");
+  const c = found(store.getCustomer(normalisePhone(params[0])), "That caller");
   return { name: c.name, notes: c.notes || undefined, saved: c.saved };
 });
 on("POST", "/partner/quotes", "partner", ({ body }) => {
@@ -421,7 +438,13 @@ export const server = createServer(async (req, res) => {
       if (req.method === "GET" && (await servePage(req, res, url.pathname))) return;
       return send(404, { message: "Not found." });
     }
-    const r: Req = { req, res, url, params: route.path.exec(url.pathname)!.slice(1), body: {}, ip: clientIp(req) };
+    let params: string[];
+    try {
+      params = route.path.exec(url.pathname)!.slice(1).map((x) => decodeURIComponent(x));
+    } catch {
+      throw new HttpError(400, "That address is not valid.");
+    }
+    const r: Req = { req, res, url, params, body: {}, ip: clientIp(req) };
     if (route.raw.startsWith("/api/")) {
       if (req.method !== "GET" && !sameSite(req)) throw new HttpError(403, "That request did not come from this system's own pages.");
       if (route.door === "staff" && !staffOk(req)) throw new HttpError(401, "Please log in.");

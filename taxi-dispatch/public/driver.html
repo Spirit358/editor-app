@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d4f91">
+<title>Driver app</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="phone">
+<div id="conn" class="conn" role="status" hidden>Lost connection, retrying…</div>
+<header class="phone-head">
+  <img src="/icon.svg" alt="">
+  <div>
+    <h1 id="operator">Driver app</h1>
+    <p id="who">For drivers</p>
+  </div>
+  <button class="btn" id="logout" type="button" hidden>Log out</button>
+</header>
+
+<main class="phone-main">
+  <!-- Log in -->
+  <form class="card" id="login-view" novalidate hidden>
+    <h2>Driver log in</h2>
+    <div class="field">
+      <label for="callsign">Call sign</label>
+      <input id="callsign" type="text" maxlength="8" autocapitalize="characters" autocomplete="username" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="pin">PIN</label>
+      <input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password">
+    </div>
+    <p id="login-msg" class="msg msg-error" role="alert" hidden></p>
+    <button class="btn btn-primary btn-big" id="login-btn" type="submit">Log in</button>
+    <p class="hint gap-top">Forgotten your PIN? Ask the office to set a new one.</p>
+  </form>
+
+  <!-- The app -->
+  <div id="app-view" class="vstack" hidden>
+    <p id="app-msg" class="msg msg-error" role="alert" hidden></p>
+
+    <section id="problems" class="msg msg-error" hidden>
+      <h2>You cannot work at the moment</h2>
+      <ul id="problem-list"></ul>
+      <p>Please speak to the office to sort this out.</p>
+    </section>
+
+    <section id="offer" class="card offer" aria-labelledby="offer-title" hidden>
+      <h2><span id="offer-title">New job offer</span> <span class="countdown" id="offer-countdown" aria-live="off"></span></h2>
+      <div class="place"><div class="tag">Pick up</div><div class="addr" id="offer-pickup"></div></div>
+      <div class="place"><div class="tag">Drop off</div><div class="addr" id="offer-dropoff"></div></div>
+      <dl class="kv">
+        <dt>Fare</dt><dd id="offer-fare"></dd>
+        <dt>Payment</dt><dd id="offer-payment"></dd>
+        <dt>Passengers</dt><dd id="offer-passengers"></dd>
+        <dt>When</dt><dd id="offer-when"></dd>
+        <dt id="offer-notes-label">Notes</dt><dd id="offer-notes"></dd>
+      </dl>
+      <div class="btn-row split">
+        <button class="btn btn-big" id="offer-decline" type="button">Decline</button>
+        <button class="btn btn-good btn-big" id="offer-accept" type="button">Accept</button>
+      </div>
+    </section>
+
+    <section id="job" class="card" aria-labelledby="job-title" hidden>
+      <h2 id="job-title">Current job</h2>
+      <ol class="steps" id="job-steps" aria-label="Steps in this job">
+        <li>On the way</li><li>Arrived</li><li>On board</li><li>Complete</li>
+      </ol>
+      <dl class="kv">
+        <dt>Passenger</dt><dd id="job-passenger"></dd>
+        <dt>Phone</dt><dd><a id="job-phone" href="#"></a></dd>
+        <dt>When</dt><dd id="job-when"></dd>
+      </dl>
+      <div class="place"><div class="tag">Pick up</div><div class="addr" id="job-pickup"></div><a id="job-pickup-map" target="_blank" rel="noopener noreferrer" href="#">Open in maps</a></div>
+      <div class="place"><div class="tag">Drop off</div><div class="addr" id="job-dropoff"></div><a id="job-dropoff-map" target="_blank" rel="noopener noreferrer" href="#">Open in maps</a></div>
+      <dl class="kv">
+        <dt>Fare</dt><dd class="total" id="job-fare"></dd>
+        <dt>Payment</dt><dd id="job-payment"></dd>
+        <dt>Passengers</dt><dd id="job-passengers"></dd>
+        <dt id="job-notes-label">Notes</dt><dd id="job-notes"></dd>
+      </dl>
+      <p id="job-msg" class="msg msg-error" role="alert" hidden></p>
+      <div class="vstack">
+        <button class="btn btn-primary btn-big" id="job-next" type="button"></button>
+        <button class="btn btn-big" id="job-noshow" type="button" hidden>Passenger has not shown up</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="status-title">
+      <h2 id="status-title" class="sr-only">Your status</h2>
+      <p class="status-now" aria-live="polite"><span class="status-dot" id="status-dot" aria-hidden="true"></span><span id="status-now">–</span></p>
+      <p class="status-sub" id="status-sub"></p>
+      <p id="status-msg" class="msg msg-error" role="alert" hidden></p>
+      <div class="vstack">
+        <button class="btn btn-good btn-big" id="go-available" type="button">Go available</button>
+        <button class="btn btn-big" id="go-break" type="button">Take a break</button>
+        <button class="btn btn-big" id="go-off" type="button">Go off shift</button>
+      </div>
+      <div class="section">
+        <label class="switch"><input type="checkbox" id="auto-accept"><span class="switch-track"></span><span>Accept jobs automatically</span></label>
+        <p class="hint">When this is on, a job offered to you becomes yours straight away.</p>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="pos-title">
+      <h2 id="pos-title">Your position</h2>
+      <p id="pos-status" class="msg msg-info" role="status"></p>
+      <p id="gps-note" class="hint" hidden></p>
+      <div class="section">
+        <div class="field">
+          <label for="area">Set my position by area</label>
+          <select id="area">
+            <option value="">Choose an area…</option>
+          </select>
+        </div>
+        <div class="vstack">
+          <button class="btn btn-big" id="use-area" type="button">Use this area</button>
+          <button class="btn btn-big" id="use-gps" type="button" hidden>Use my phone’s location instead</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="next" class="card" aria-labelledby="next-title" hidden>
+      <h2 id="next-title">Your next job</h2>
+      <p id="next-text"></p>
+    </section>
+
+    <section class="card" aria-labelledby="today-title">
+      <h2 id="today-title">Today</h2>
+      <dl class="kv">
+        <dt>Jobs completed</dt><dd id="today-jobs">0</dd>
+        <dt>Takings</dt><dd id="today-fares">£0.00</dd>
+        <dt>Vehicle</dt><dd id="my-vehicle">–</dd>
+      </dl>
+    </section>
+  </div>
+</main>
+
+<dialog id="noshow-dialog" aria-labelledby="noshow-title">
+  <div class="dialog-body">
+    <h2 id="noshow-title">Mark as a no-show?</h2>
+    <p>Only do this if you are at the pickup and the passenger has not come. The job will be closed.</p>
+    <div class="btn-row split">
+      <button class="btn btn-big" type="button" data-close>No, keep waiting</button>
+      <button class="btn btn-danger btn-big" id="noshow-yes" type="button">Yes, no-show</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="/common.js"></script>
+<script src="/driver.js"></script>
+</body>
+</html>
