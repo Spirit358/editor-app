@@ -1,0 +1,12 @@
+{
+  "batchSeconds": 20,
+  "chainMinutes": 3,
+  "loader": 0.1,
+  "plotMinutes": 6,
+  "ageWeight": 0.5,
+  "maxEtaMinutes": 30,
+  "release": "adaptive",
+  "releaseMinutes": 10,
+  "name": "Chosen blend",
+  "kind": "batch"
+}

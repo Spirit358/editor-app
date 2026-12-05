@@ -15,7 +15,19 @@ The adapter interface is `DispatchAdapter` in `src/dispatch/types.ts`. Two are i
 - `mock.ts`: pretend dispatch for demos and tests.
 - `http.ts`: a template that speaks the JSON contract below.
 
-## Two ways to connect
+## Ready-made: our own dispatch system
+
+The `taxi-dispatch` project next to this one already speaks the contract below. To connect the two, set in this project's `.env`:
+
+```
+DISPATCH_ADAPTER=http
+DISPATCH_API_URL=https://<the dispatch system's address>/partner
+DISPATCH_API_KEY=<the same value as its PARTNER_API_KEY>
+```
+
+Its tests run this project's `http.ts` against it unchanged (caller lookup, quote, book, list, cancel).
+
+## Connecting someone else's system: two ways
 
 1. **Build a small bridge.** A service that accepts the requests below and translates them to the dispatch vendor's API. Set `DISPATCH_ADAPTER=http`, `DISPATCH_API_URL` and `DISPATCH_API_KEY`. Nothing in this project changes.
 2. **Write a native adapter.** Copy `http.ts`, call the vendor's API directly, and register it in `src/dispatch/index.ts`.
