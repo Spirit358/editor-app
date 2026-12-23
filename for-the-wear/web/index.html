@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>For the Wear</title>
+<meta name="claude:search" content="Top-down third-person gangland shooter set on a real map of Durham, England. Run and gun through the streets, raise your banner over turf, buy out or beat three rival gangs, run rackets and answer phone deals. Flat red, navy and cream propaganda-poster look with 3D models made in Blender. A mix of a gang turf war game and a retro propaganda shooter.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=Russo+One&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="grain"></div>
+
+<section id="title">
+  <div class="card">
+    <h1>For the Wear</h1>
+    <p>Four gangs, one river, every street in Durham. Raise your banner over the lot.</p>
+    <div class="row"><button id="play" class="red" disabled>Loading Durham</button><button id="resume" hidden>Carry on</button><button id="how">How to play</button></div>
+    <div id="bar"><i></i></div>
+  </div>
+  <small>Streets, buildings and river © OpenStreetMap contributors. The gangs are made up.</small>
+</section>
+
+<div id="hud" hidden>
+  <div id="stat" class="panel">
+    <div class="line"><b id="cash">£0</b><span id="income"></span></div>
+    <div id="hp"><i></i></div>
+    <div class="line"><span id="crew"></span><span id="turfn"></span></div>
+    <div id="seals"></div>
+  </div>
+  <button id="mini" class="panel" aria-label="Open the map"><canvas id="minic" width="180" height="180"></canvas></button>
+  <div id="goal"><i id="arrow"></i><span id="goalt"></span></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="deal" class="panel" hidden></div>
+  <div id="kit"><button id="bmine"><b>Q</b>Mines <span id="nmine">0</span></button><button id="bnest"><b>F</b>Turrets <span id="nnest">0</span></button></div>
+  <button id="act" class="red" hidden></button>
+  <div id="stick"><i></i></div><button id="fire" aria-label="Fire">Fire</button>
+</div>
+<div id="big" aria-hidden="true"></div>
+<div id="modal" hidden><div class="panel" id="sheet" role="dialog" aria-modal="true"></div></div>
+<script type="module" src="game.js"></script>
+</body></html>
