@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>For the Wear</title>
-<meta name="claude:search" content="Top-down third-person gangland shooter set on a real map of Durham, England. Run and gun through the streets, raise your banner over turf, buy out or beat three rival gangs, run rackets and answer phone deals. Flat red, navy and cream propaganda-poster look with 3D models made in Blender. A mix of a gang turf war game and a retro propaganda shooter.">
+<meta name="claude:search" content="Multiplayer top-down third-person gangland shooter set on a real map of Durham, England. Run and gun through the streets, raise your banner over turf, buy out or beat three rival gangs, run rackets and answer phone deals. Flat red, navy and cream propaganda-poster look with 3D models made in Blender. A mix of a gang turf war game and a retro propaganda shooter.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=Russo+One&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -14,8 +14,15 @@
 <section id="title">
   <div class="card">
     <h1>For the Wear</h1>
-    <p>Four gangs, one river, every street in Durham. Raise your banner over the lot.</p>
-    <div class="row"><button id="play" class="red" disabled>Loading Durham</button><button id="resume" hidden>Carry on</button><button id="how">How to play</button></div>
+    <p>Four gangs, one river, every street in Durham. Take it with your friends, or take it off them.</p>
+    <div id="picks" hidden>
+      <label for="name">Your name</label><input id="name" maxlength="14" autocomplete="nickname" placeholder="What do they call you?">
+      <span class="lab">Your gang</span><div id="gangs"></div>
+      <div class="row main"><button id="bhost" class="red">Host a game</button><button id="bsolo">Play solo</button></div>
+      <form id="jform"><label for="code">Room code</label><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="ABCDE"><button id="jgo">Join</button></form>
+      <button id="how" class="plain">How to play</button>
+    </div>
+    <p id="wait">Loading Durham</p><button id="cancel" hidden>Cancel</button>
     <div id="bar"><i></i></div>
   </div>
   <small>Streets, buildings and river © OpenStreetMap contributors. The gangs are made up.</small>
@@ -33,6 +40,7 @@
   <div id="toasts" aria-live="polite"></div>
   <div id="deal" class="panel" hidden></div>
   <div id="kit"><button id="bmine"><b>Q</b>Mines <span id="nmine">0</span></button><button id="bnest"><b>F</b>Turrets <span id="nnest">0</span></button></div>
+  <button id="party" hidden></button>
   <button id="act" class="red" hidden></button>
   <div id="stick"><i></i></div><button id="fire" aria-label="Fire">Fire</button>
 </div>

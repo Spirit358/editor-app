@@ -1,0 +1,9 @@
+{
+  "name": "for-the-wear",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "dev": "node dev.js", "test": "node --test" },
+  "dependencies": { "ioredis": "^5.4.0", "ws": "^8.18.0" }
+}
